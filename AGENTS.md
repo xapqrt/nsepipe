@@ -3,7 +3,9 @@
 This repository (`stocklockedin` / `nsepipe`) is a **strictly research-only** investing pipeline for ₹500/week on NSE / Zerodha. It never places orders. Read this file first; details live in `docs/HANDOVER.md` and `docs/SYSTEM_OVERVIEW.md`.
 
 ## 0. The one rule above all others
-**Real money follows only the gate-enacted plan in `reports/latest/recommendation.md`** (today: plain weekly NIFTYBEES, stock sleeve disabled). Everything else — Factor Core+ paper books, capital tiers, IC-lab screens, alerts, news — is research or context and can never change what the human buys.
+**The pipeline is in PAPER TRADING mode (`trading_mode: paper` in `config/config.yaml`). Real money is OFF.** Every weekly decision is filled on paper at the next session's open with the backtest's cost model; `nsepipe fill` and `import-zerodha` are refused. Never tell the human to buy anything, and **never edit `trading_mode`**: only the human may switch it to `live`.
+
+When the human does go live, **real money follows only the gate-enacted plan in `reports/latest/recommendation.md`** (today: plain weekly NIFTYBEES, stock sleeve disabled). Everything else — Factor Core+ paper books, capital tiers, IC-lab screens, alerts, news — is research or context and can never change what the human buys.
 
 ## 1. Non-negotiable safety laws
 1. **Air-gap:** never read, store or request Zerodha passwords, TOTP seeds, PINs or Kite tokens. Every `nsepipe` command aborts if broker credential env vars exist (`security.assert_read_only_environment`).
@@ -18,9 +20,9 @@ This repository (`stocklockedin` / `nsepipe`) is a **strictly research-only** in
 | Command | When | What it does |
 |---|---|---|
 | `nsepipe run` | 4× per trading day (systemd timer) | fetch + QA (special-session repair, delivery %, insider/SAST/deals) → analyze → `reports/latest/recommendation.md` + `self_review.md` |
-| `nsepipe fill NIFTYBEES 1 <price>` | after the human buys | records the REAL execution; live state is rebuilt from real fills |
-| `nsepipe import-zerodha <tradebook.csv>` | when the human exports Console tradebook | deduplicated import of real equity fills |
-| `nsepipe audit` | weekly | recommended vs actual: slippage vs next open / model, fill rate |
+| `nsepipe fill NIFTYBEES 1 <price>` | live mode only (refused in paper mode) | records the REAL execution; live state is rebuilt from real fills |
+| `nsepipe import-zerodha <tradebook.csv>` | live mode only (refused in paper mode) | deduplicated import of real equity fills |
+| `nsepipe audit` | live mode only | recommended vs actual: slippage vs next open / model, fill rate |
 | `nsepipe backtest` | first Saturday monthly (timer) | the gate: registry check → 112 lockstep simulations → walk-forward chooser → DSR / SPA / bootstrap / forward record → PROPOSES; `ledger/selection.json` records what is ENACTED (risk-adding changes only in January after two agreeing gates) |
 | `nsepipe register <file.yaml>` / `nsepipe registry` | when proposing an idea | append-only pre-registration / chain verification |
 | `nsepipe selfcheck` | before any gate or weekly report | full pytest suite incl. real-data poisoning proofs |
@@ -43,7 +45,7 @@ A five-fund direct-index-fund blend on Zerodha Coin (Nifty200 Momentum 30, Midca
 | Command | What |
 |---|---|
 | `nsepipe paper plan` | this week's dynamic + static paper orders (`reports/paper/paper_plan.md`) |
-| `nsepipe paper buy --note "..."` | logs PENDING paper orders for three books (dynamic, static, shadow Nifty 50 SIP); one per week; they fill at the **next** published NAV |
+| `nsepipe paper buy --note "..."` | done automatically each week by the worker (`factor_paper_buy`); logs PENDING paper orders for three books (dynamic, static, shadow Nifty 50 SIP); one per week; they fill at the **next** published NAV |
 | `nsepipe paper status` | settles pending orders, marks all three books, writes `paper_scorecard.md` |
 | `nsepipe weekly-audit` | Sunday: circuit breakers, AMFI NAVAll cross-check, CPCV, capital tier, Merkle root |
 | `nsepipe paper backtest` / `cpcv` / `stress` | diagnostics on the short NAV history |

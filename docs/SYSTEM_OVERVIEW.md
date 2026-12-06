@@ -82,7 +82,7 @@ Append-only files: `recommendations.jsonl` (one per week), `runs.jsonl`, `trials
 
 ## 9. Tests and operations
 
-109 tests (`tests/`): firewall proofs, chooser no-peek proofs, registry tamper tests, indicators vs TA-Lib, cost/tax maths, property tests on the 20% cap, live-equals-backtest, special-session detection, fill audit, memory pre-filter equivalence. Commands: `fetch`, `analyze`, `report`, `run`, `backtest`, `register`, `registry`, `fill`, `audit`, `selfcheck`, `status`. `deploy/install.sh` installs systemd user timers (4× per trading day + monthly gate, `Persistent=true` catch-up after sleep) and a waiting single-run lock.
+115 tests (`tests/`): firewall proofs, chooser no-peek proofs, registry tamper tests, indicators vs TA-Lib, cost/tax maths, property tests on the 20% cap, live-equals-backtest, special-session detection, fill audit, memory pre-filter equivalence. Commands: `fetch`, `analyze`, `report`, `run`, `backtest`, `register`, `registry`, `fill`, `audit`, `selfcheck`, `status`. `deploy/install.sh` installs systemd user timers (4× per trading day + monthly gate, `Persistent=true` catch-up after sleep) and a waiting single-run lock.
 
 ## 10. Agent interface, security and the paper track (added 6 Dec 2026)
 
@@ -94,6 +94,10 @@ Append-only files: `recommendations.jsonl` (one per week), `runs.jsonl`, `trials
 ## 11. Always-on worker and panel cache
 
 `worker.py` (`nsepipe worker`, systemd `nsepipe-worker.service`) keeps the VM busy between the four runs with safe legwork only: `eod_watch` (ingest the day's files as soon as NSE publishes), `announcements` (sanitised, namesake-filtered, deduplicated news for holdings + liquid universe), `disclosures` (insider/SAST/bulk/block, last 3 days, by ₹ size), `paper_settle`, `panel_cache`, nightly `integrity` (missing sessions, registry chain, Merkle root, disk) and `inbox` (`reports/agent_inbox/latest.{json,md}`, critical first). Shared-data jobs take the pipeline lock non-blocking and skip if a run holds it; failures are isolated and counted; a heartbeat is checked by the self-review. It never backtests (that would be data snooping) and never changes a decision. `data/store.py` now memory-maps a cached panel keyed on code + input files (first build ~45 s, then ~0.04 s, byte-identical). See `docs/WORKER.md`.
+
+## 12. Paper-trading mode
+
+`trading_mode: paper` in `config/config.yaml` (fails safe: anything other than exactly `live` is paper). The ledger's state comes only from the paper replay (each official decision filled at the next open by the backtest's own fill, cost, limit and corporate-action logic; a test proves it ends with the backtest's holdings), ignoring `fills.jsonl` and `actual_holdings.yaml`. `fill`/`import-zerodha` exit with code 2; the report, self-review and agent brief are labelled PAPER; the paper trade log is written to `reports/latest/paper_trades.csv`; the worker logs the weekly Factor Core+ paper buy automatically.
 
 ## What an agent (Fo) can do
 

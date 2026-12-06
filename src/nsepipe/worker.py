@@ -247,6 +247,19 @@ def job_paper_settle(cfg: C.Config) -> dict:
     return {"status": "ok", "settled": _settle_pending(lp, panel)}
 
 
+def job_factor_paper_buy(cfg: C.Config) -> dict:
+    """Log this week's Factor Core+ paper orders (dynamic, static, shadow Nifty 50). Idempotent: one
+    per W-FRI week; settles at the next published NAV. Halts quietly if the circuit breaker trips."""
+    from .factor_core.paper import paper_buy, paper_status
+    try:
+        res = paper_buy(cfg, note="auto: always-on worker")
+    except RuntimeError as e:  # circuit breaker
+        return {"status": f"halted: {e}"[:300]}
+    st = paper_status(cfg, refresh=False)
+    return {"status": "already logged this week" if res.get("already_logged") else "paper orders logged",
+            "week": res.get("week"), "weeks_of_record": st.get("weeks_of_forward_record")}
+
+
 def job_integrity(cfg: C.Config) -> dict:
     """Nightly: missing-session detector on the full history, registry chain, Merkle root,
     data freshness and disk space."""
@@ -343,6 +356,7 @@ JOBS: list[Job] = [
     Job("announcements", job_announcements, 15, weekdays("08:00", "20:30")),
     Job("disclosures", job_disclosures, 60, daily("09:00", "23:30")),
     Job("paper_settle", job_paper_settle, 600, daily("07:30", "23:30")),
+    Job("factor_paper_buy", job_factor_paper_buy, 720, daily("10:00", "22:00")),
     Job("panel_cache", job_panel_cache, 360, daily("00:30", "06:00"), needs_lock=True),
     Job("integrity", job_integrity, 1440, daily("02:00", "05:00")),
     Job("inbox", job_inbox, 10, always),

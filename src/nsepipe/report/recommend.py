@@ -32,9 +32,15 @@ def conviction(o: dict, a: dict) -> str:
     return "Low"
 
 
+PAPER_BANNER = ("> 🧪 **PAPER TRADING ONLY — do NOT place this order on Zerodha.** The pipeline fills it on paper "
+                "at the next session's open with modelled costs and slippage. Real money is switched off "
+                "(`trading_mode: paper` in config/config.yaml; only you can change it).")
+
+
 def render_recommendation(a: dict, cfg) -> str:
     n = a["notes"]
     L = []
+    paper = a.get("trading_mode", "paper") != "live"
     status = "OFFICIAL weekly decision" if a["official"] else "PROVISIONAL (week not closed yet; may change)"
     g = a["gate"]
     gate_txt = (f"gate {'PASSED' if g.get('pass') else 'FAILED'} {g.get('age_days', '?')} days ago"
@@ -43,12 +49,14 @@ def render_recommendation(a: dict, cfg) -> str:
     if g.get("exists") and prop and (prop.get("core"), prop.get("play")) != (a["core"], a["play"]):
         gate_txt += (f" · latest gate PROPOSES core `{prop.get('core')}` / play `{prop.get('play') or 'none'}` "
                      f"(not enacted yet: annual cadence + hysteresis)")
-    L += [f"# Weekly plan — buy on {a['fill_session']} (prices as of close {a['asof']})", "",
+    title = (f"# Paper trade — fills on paper at the {a['fill_session']} open (prices as of close {a['asof']})" if paper
+             else f"# Weekly plan — buy on {a['fill_session']} (prices as of close {a['asof']})")
+    L += [title, "", *([PAPER_BANNER, ""] if paper else []),
           f"**{status}** · week #{a['week_no']} · core = `{a['core']}` · play = `{a['play'] or 'disabled'}` · {gate_txt}",
-          "", "> Research output only. Nothing here places orders. You decide and you execute on Zerodha.", ""]
+          "", *([] if paper else ["> Research output only. Nothing here places orders. You decide and you execute on Zerodha.", ""])]
 
     # -------------------------------------------------- the 2-minute part
-    L += ["## Do this", ""]
+    L += ["## Paper orders" if paper else "## Do this", ""]
     buys = [o for o in a["orders"] if o["qty"] > 0]
     sells = [o for o in a["orders"] if o["qty"] < 0]
     if not a["orders"]:
@@ -58,17 +66,21 @@ def render_recommendation(a: dict, cfg) -> str:
         L += ["| # | Action | Symbol | Qty | Limit ≤/≥ | ≈ Value | ≈ Charges | Sleeve | Conviction |",
               "|---|---|---|---|---|---|---|---|---|"]
         for i, o in enumerate(sells + buys, 1):
-            L.append(f"| {i} | {o['side']} | **{o['symbol']}** | {abs(o['qty'])} | ₹{o['limit_price']:,.2f} | "
+            L.append(f"| {i} | {'PAPER ' + o['side'] if paper else o['side']} | **{o['symbol']}** | {abs(o['qty'])} | ₹{o['limit_price']:,.2f} | "
                      f"₹{o['est_value']:,.0f} | ₹{o['est_charges']:,.2f} | {o['sleeve']} | {conviction(o, a)} |")
         L.append("")
         spend = sum(o["est_value"] + o["est_charges"] for o in buys)
-        L.append(f"Estimated spend ₹{spend:,.0f}. Use a LIMIT order at or better than the limit shown "
-                 f"(1% from the last close); if it does not fill, skip it — next week's plan accounts for cash.")
+        if paper:
+            L.append(f"Estimated paper spend ₹{spend:,.0f}. Filled on paper at the next open if within the "
+                     f"limit (1% from the last close), exactly as the backtest would; otherwise skipped.")
+        else:
+            L.append(f"Estimated spend ₹{spend:,.0f}. Use a LIMIT order at or better than the limit shown "
+                     f"(1% from the last close); if it does not fill, skip it — next week's plan accounts for cash.")
         if sells:
             L.append("Sells first (CNC/delivery). Each scrip sold costs a ₹15.34 DP charge regardless of size.")
         L.append("")
     st = a["state"]
-    L += [f"Cash after this plan stays in your Zerodha balance: core reserve ≈ ₹{st['core_cash'] - sum(o['est_value'] + o['est_charges'] for o in buys if o['sleeve']=='core'):,.0f}, "
+    L += [f"{'Paper cash after this plan' if paper else 'Cash after this plan stays in your Zerodha balance'}: core reserve ≈ ₹{st['core_cash'] - sum(o['est_value'] + o['est_charges'] for o in buys if o['sleeve']=='core'):,.0f}, "
           f"play ≈ ₹{n.get('play_cash_left', st['play_cash']):,.0f}.", ""]
 
     # -------------------------------------------------- why
@@ -189,6 +201,17 @@ def render_recommendation(a: dict, cfg) -> str:
           f"- Recommendation hash `{a['rec_hash']}` · config `{a['config_digest']}`",
           "- See `self_review.md` for what to change before the next run.", ""]
     fa = a.get("fill_audit") or {}
+    if paper:
+        sc = a.get("scorecard") or {}
+        L += ["## Paper book", "",
+              f"- Paper value ₹{a['total_value']:,.0f} on ₹{st['contributed']:,.0f} contributed"
+              + (f"; paper XIRR {_r(sc.get('paper_xirr'), '{:.1%}')} vs Nifty 50 with the same cash flows "
+                 f"{_r(sc.get('index_same_flows_xirr'), '{:.1%}')}" if sc.get("paper_xirr") is not None else
+                 " (XIRR shown once there are a few weeks of history)") + ".",
+              f"- {len(a.get('paper_trades') or [])} paper trade(s) so far; full log in `reports/latest/paper_trades.csv`.",
+              "- To go live later: you (not an agent) set `trading_mode: live`, then record real buys with "
+              "`nsepipe fill`.", ""]
+        return "\n".join(L)
     if fa.get("n_fills"):
         L += ["## Execution audit (your recorded fills vs the plan)", "",
               f"- Fill rate {_r(fa.get('fill_rate'), '{:.0%}')} of judged orders; median slippage vs the next open "

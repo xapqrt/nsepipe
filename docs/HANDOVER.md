@@ -4,6 +4,9 @@
 
 **Your job:** keep this pipeline running 3–4×/day, keep its data fresh, and make each run at least as good as the last. Improve it **without** fooling yourself. You never place orders and never handle credentials: the human executes trades.
 
+## Mode: PAPER TRADING
+`trading_mode: paper` (config). Decisions are filled on paper at the next open; `reports/latest/paper_trades.csv` is the trade log and the "Paper book" section of `recommendation.md` the scorecard (paper XIRR vs Nifty 50 with the same flows). `fill`/`import-zerodha` are refused. Agents never change the mode; the human sets `live` to start real money, after which the sections below about real fills apply.
+
 ## Every run (the systemd timer does this; do it by hand if it didn't fire)
 1. `nsepipe run`: fetch, then QA (missing-session repair, delivery %, insider/SAST/bulk/block disclosures), then analyze, then report. It is safe to re-run: per-day caches, atomic writes, a run lock that waits rather than skipping, and one official decision per W-FRI week.
 2. Read `reports/latest/self_review.md` **first** and do the HIGH items.

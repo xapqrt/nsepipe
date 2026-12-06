@@ -179,6 +179,12 @@ class Ledger:
 
     def current_state(self, panel: Panel, cfg: dict) -> tuple[PortfolioState, dict]:
         st, info = self.replay_state(panel, cfg)
+        from ..config import is_paper
+        if is_paper(cfg):
+            info["source"] = ("PAPER TRADING: each weekly decision filled on paper at the next session's open "
+                              "with the backtest's cost and slippage model (real fills and holdings ignored)")
+            info["mode"] = "paper"
+            return st, info
         actual = self.actual_state(panel, cfg)
         if actual is not None:
             info["source"] = "actual_holdings.yaml"

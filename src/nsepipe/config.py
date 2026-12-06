@@ -34,6 +34,15 @@ class Config(dict):
         return hashlib.sha256(json.dumps(self, sort_keys=True, default=str).encode()).hexdigest()[:12]
 
 
+def trading_mode(cfg: dict) -> str:
+    """'live' only if config says exactly 'live'; anything else (missing, typo) fails safe to 'paper'."""
+    return "live" if str(cfg.get("trading_mode", "paper")).strip().lower() == "live" else "paper"
+
+
+def is_paper(cfg: dict) -> bool:
+    return trading_mode(cfg) == "paper"
+
+
 def _dates(obj: Any) -> Any:
     if isinstance(obj, dict):
         return {k: _dates(v) for k, v in obj.items()}

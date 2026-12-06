@@ -83,6 +83,9 @@ def agent_brief(cfg: C.Config) -> dict[str, Any]:
     return {
         "generated_at": dt.datetime.now().isoformat(timespec="seconds"),
         "status": status,
+        "trading_mode": C.trading_mode(cfg),
+        "real_money": "OFF - paper trading only; never tell the human to buy" if C.is_paper(cfg)
+                      else "ON - human executes the gate-enacted plan in reports/latest/recommendation.md",
         "air_gap_ok": True,
         "weekly_budget_inr": float(cfg["factor_core"]["weekly_inr"]),
         "capital_tier": tier,

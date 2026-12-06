@@ -9,6 +9,8 @@ report ──► reports/latest/recommendation.md  (2-minute read)  +  self_revi
 backtest ► the cheat-proof gate ─► reports/backtest_report.md + gate_result.json
 ```
 
+> 🧪 **Currently PAPER TRADING.** `trading_mode: paper` in `config/config.yaml`: every weekly decision is filled on paper at the next open (same costs/slippage as the backtest), the paper trade log is `reports/latest/paper_trades.csv`, and real-fill commands are refused. Set `trading_mode: live` yourself when you want to start with real money.
+
 ## Quick start (fresh 2–4 vCPU Linux VM)
 
 ```bash
@@ -35,7 +37,7 @@ nsepipe agent brief  # JSON snapshot + next actions for an agent (also: agent do
 nsepipe paper plan|buy|status   # Factor Core+ PAPER experiment (never the real plan)
 nsepipe weekly-audit # Sunday audit: circuit breakers, AMFI cross-check, Merkle root
 nsepipe worker       # always-on daemon: fetch, sort, settle, check between runs (docs/WORKER.md)
-nsepipe selfcheck    # full test-suite (109 tests);  nsepipe status  # one-screen summary
+nsepipe selfcheck    # full test-suite (115 tests);  nsepipe status  # one-screen summary
 ```
 
 No systemd? Use cron (no catch-up after sleep): `45 8,12,16,21 * * 1-5 cd /path/nsepipe && .venv/bin/nsepipe run`.

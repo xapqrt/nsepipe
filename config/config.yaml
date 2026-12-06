@@ -1,6 +1,12 @@
 # nsepipe configuration. Everything that changes behaviour lives here.
 # Deterministic: the same data + this file => the same recommendation (news aside).
 
+# PAPER TRADING. While this is "paper", nothing is meant to be bought with real money: every weekly
+# decision is filled on paper at the next session's open (same fill, cost and slippage model as the
+# backtest), real-fill commands are refused, and every report is labelled PAPER. Only the human may
+# change this to "live" (agents must never edit it). Any value other than exactly "live" means paper.
+trading_mode: paper
+
 paths:
   data_dir: data            # raw daily files + consolidated parquet
   reports_dir: reports      # recommendation / backtest / gate reports (markdown + json)

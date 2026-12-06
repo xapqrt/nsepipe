@@ -392,11 +392,18 @@ def analyze(cfg: C.Config, with_news: bool = True) -> dict:
     play_v = holdings_value(view, st, "play")
     scorecard = led.scorecard(panel, cfg, info)
     from .ledger.ledger import fill_audit
-    try:
-        faudit = fill_audit(led, panel, cfg)
-    except Exception as e:  # never block a recommendation on the audit
-        log.warning("fill audit failed: %s", e)
-        faudit = {}
+    if C.is_paper(cfg):
+        faudit = {"mode": "paper", "note": "paper trading: no real fills to audit"}
+    else:
+        try:
+            faudit = fill_audit(led, panel, cfg)
+        except Exception as e:  # never block a recommendation on the audit
+            log.warning("fill audit failed: %s", e)
+            faudit = {}
+    paper_trades = [{"date": t.date, "decided": t.decided, "symbol": t.symbol, "qty": int(t.qty),
+                     "price": round(float(t.price), 4), "value": round(float(t.value), 2),
+                     "charges": round(float(t.charges), 2), "sleeve": t.sleeve, "reason": t.reason}
+                    for t in (info.get("trades") or [])]
     fs = {}
     fsp = d / "fetch_status.json"
     if fsp.exists():
@@ -414,6 +421,7 @@ def analyze(cfg: C.Config, with_news: bool = True) -> dict:
         "market": market_context(view, cfg, d),
         "watchlist": table.head(int(cfg["report"]["top_watchlist"])).round(4).reset_index().to_dict("records"),
         "news_scores": news_scores, "news": news_items, "scorecard": scorecard, "fill_audit": faudit,
+        "trading_mode": C.trading_mode(cfg), "paper_trades": paper_trades if C.is_paper(cfg) else [],
         "alerts": alerts(d, panel, view, st, table, asof, names),
         "data": {"last_day": str(asof), "stale_sessions": stale, "gaps": [str(g) for g in gaps],
                  "symbols": int(len(panel.symbols)), "days": int(panel.n_days)},
@@ -567,6 +575,10 @@ def report(cfg: C.Config) -> Path:
     _write_atomic(out, md)
     review = render_self_review(a)
     _write_atomic(rd / "self_review.md", review)
+    if a.get("trading_mode", "paper") != "live":
+        cols = ["date", "decided", "symbol", "qty", "price", "value", "charges", "sleeve", "reason"]
+        pt = pd.DataFrame(a.get("paper_trades") or [], columns=cols)
+        _write_atomic(rd / "paper_trades.csv", pt.to_csv(index=False))
     arch = cfg.path("reports_dir") / "archive" / f"{a['asof']}_{'official' if a['official'] else 'provisional'}.md"
     _write_atomic(arch, md)
     return out
@@ -575,6 +587,8 @@ def report(cfg: C.Config) -> Path:
 def render_self_review(a: dict) -> str:
     lines = [f"# Self-review — run {a['generated']} (data {a['asof']})", "",
              "Read this before the next run. Items are produced by fixed rules comparing this run with the last.", ""]
+    if a.get("trading_mode", "paper") != "live":
+        lines += ["**Mode: PAPER TRADING.** Real money is off; decisions are filled on paper at the next open.", ""]
     for it in a["self_review"]:
         lines += [f"- **[{it['severity'].upper()}] {it['item']}** — {it['why']}  ", f"  Action: {it['action']}"]
     sc = a.get("scorecard", {})

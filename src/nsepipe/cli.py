@@ -161,6 +161,10 @@ def main(argv: list[str] | None = None) -> int:
         elif args.action == "schema":
             print(json.dumps(agent_schema(), indent=2, default=str))
         return 0
+    if args.cmd in ("fill", "import-zerodha") and C.is_paper(cfg):
+        print("PAPER TRADING mode: real fills are disabled. The pipeline fills every weekly decision on paper "
+              "automatically. To go live, YOU must set `trading_mode: live` in config/config.yaml.", file=sys.stderr)
+        return 2
     if args.cmd == "import-zerodha":
         from .ledger.zerodha_import import import_zerodha_tradebook
         print(json.dumps(import_zerodha_tradebook(args.csv_file, cfg.path("ledger_dir")), indent=2))

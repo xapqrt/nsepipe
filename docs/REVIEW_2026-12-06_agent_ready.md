@@ -33,5 +33,8 @@ A second agent added ~3,000 lines on top of the published v2 repo (Factor Core+ 
 ## Added: always-on worker
 The VM is up all day, so `nsepipe worker` now does the legwork between runs (EOD ingest on publication, news and disclosures sorted for holdings and the universe, paper settlement, nightly integrity) and writes one sorted digest, `reports/agent_inbox/latest.md`, for the scheduled agents. A memory-mapped panel cache cuts analyze/backtest start-up from ~45 s to ~0.04 s. News relevance was tightened while testing it on live feeds (bare "BSE"/"NSE", "Oracle" CDS news for OFSS, "Tech Mahindra" for M&M were false matches). See `docs/WORKER.md`.
 
+## Added: paper-trading mode
+At the owner's request the pipeline now runs paper-only (`trading_mode: paper`): weekly decisions fill on paper at the next open, real-fill commands are refused, every report says PAPER, and the worker logs the Factor Core+ paper buy weekly. Switching to live is a one-line config change only the human makes.
+
 ## Result
-109 tests pass (including the real-data slow tests), import contracts hold, registry chain intact (16 entries, 9 retro). The gate verdict is unchanged: core_sip, stock sleeve disabled. Factor Core+ starts its forward paper record when Fo runs `nsepipe paper buy`.
+115 tests pass (including the real-data slow tests), import contracts hold, registry chain intact (16 entries, 9 retro). The gate verdict is unchanged: core_sip, stock sleeve disabled. Factor Core+ starts its forward paper record when Fo runs `nsepipe paper buy`.
