@@ -1,0 +1,12 @@
+{
+  "enacted": {
+    "core": "core_sip",
+    "play": null
+  },
+  "since": null,
+  "last_proposal": {
+    "core": "core_sip",
+    "play": null
+  },
+  "reason": "proposal equals the enacted selection"
+}

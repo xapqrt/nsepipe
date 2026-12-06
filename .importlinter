@@ -1,0 +1,41 @@
+[importlinter]
+root_package = nsepipe
+
+[importlinter:contract:strategy-sealed]
+name = Strategy, signals and the point-in-time view never import data, engine, labels, ledger, report, news
+type = forbidden
+source_modules =
+    nsepipe.strategy
+    nsepipe.signals
+    nsepipe.pit
+forbidden_modules =
+    nsepipe.data
+    nsepipe.engine
+    nsepipe.labels
+    nsepipe.ledger
+    nsepipe.report
+    nsepipe.news
+    nsepipe.cli
+
+[importlinter:contract:labels-isolated]
+name = Labels (future returns) are only used by evaluation code
+type = forbidden
+source_modules =
+    nsepipe.strategy
+    nsepipe.signals
+    nsepipe.pit
+    nsepipe.data
+forbidden_modules =
+    nsepipe.labels
+
+[importlinter:contract:layers]
+name = Layered architecture
+type = layers
+layers =
+    nsepipe.cli
+    nsepipe.report | nsepipe.ledger
+    nsepipe.engine | nsepipe.news
+    nsepipe.labels
+    nsepipe.strategy
+    nsepipe.signals
+    nsepipe.pit

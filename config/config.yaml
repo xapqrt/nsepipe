@@ -1,0 +1,102 @@
+# nsepipe configuration. Everything that changes behaviour lives here.
+# Deterministic: the same data + this file => the same recommendation (news aside).
+
+paths:
+  data_dir: data            # raw daily files + consolidated parquet
+  reports_dir: reports      # recommendation / backtest / gate reports (markdown + json)
+  ledger_dir: ledger        # self-improvement ledger (append-only)
+
+fetch:
+  history_start: 2012-01-01 # first bhavcopy day to download
+  workers: 4                # parallel downloads (NSE archives tolerate ~4)
+  include_sme: false        # SM/ST series are illiquid; excluded from every universe
+  extras: [mf_nav, symbol_changes, holidays, fii_dii, corporate_actions, adrs, yf_crosscheck]
+
+budget:
+  weekly_inr: 500           # contribution per week
+  core_share: 0.80          # default split of each contribution
+  play_share: 0.20
+  play_cap: 0.20            # HARD cap: play value / total portfolio value (enforced in code)
+  play_cap_drift_tolerance: 0.10  # buys never breach the cap; price drift is trimmed at reviews or above cap*(1+tol)
+
+instruments:
+  core_etf: NIFTYBEES       # Nippon India ETF Nifty BeES (0.04% TER, most liquid Nifty 50 ETF)
+  core_etf_mf_code: 140084  # mfapi: Nippon India ETF Nifty 50 BeES (tracking diagnostics)
+  index_fund_mf_code: 120716 # mfapi: UTI Nifty 50 Index Fund Direct Growth (total-return cross-check)
+  benchmark_index: Nifty 50
+
+universe:
+  # Point-in-time, survivorship-free: rebuilt at every decision date from the
+  # securities that actually traded on NSE in the trailing window.
+  size: 100                 # ~ Nifty 100 by liquidity
+  liquidity_lookback_days: 126
+  min_history_days: 260     # need a year of prices for 12-1 momentum
+  min_price: 20             # rupees; avoids penny stocks
+  series: [EQ]              # BE/BZ (trade-for-trade, surveillance) excluded
+  exclude_etfs: true
+
+costs:                      # Zerodha equity delivery, verified Dec 2026 (see research/DOSSIER.md)
+  brokerage: 0.0
+  stt_rate: 0.001           # 0.1% on buy and on sell (delivery)
+  stt_etf_sell_rate: 0.00001 # equity ETF units: 0.001% on delivery sells (Zerodha support page, verified Dec 2026)
+  stt_etf_buy_rate: 0.0     # equity ETF units: no STT on purchases
+  exchange_rate: 0.0000307  # NSE transaction charge (Zerodha charges page; 0.00297% in an Oct-2024 note: we use the higher)
+  sebi_rate: 0.000001       # Rs 10 per crore
+  stamp_buy_rate: 0.00015   # 0.015% on buy
+  gst_rate: 0.18            # on brokerage + exchange + SEBI + DP
+  dp_charge_per_scrip: 13.0 # Rs per scrip per sell day before GST (Rs 15.34 incl GST)
+  slippage_bps: 10          # extra adverse price move per side, on top of filling at next open
+  etf_slippage_bps: 5
+
+execution:
+  limit_pct: 0.01           # the report says LIMIT 1% through the last close; the backtest models the same
+                            # (a gap beyond the limit = no fill, cash waits for next week)
+
+tax:
+  enabled: true             # FIFO lots; historical Indian equity CGT regimes by sale date (see engine/tax.py)
+  cess: 0.04
+
+backtest:
+  start: 2013-01-01         # first decision date (needs one year of warm-up history)
+  end: null                 # null = last available day
+  is_end: 2019-12-31        # in-sample: candidates may be selected using this period only
+  oos_start: 2020-01-01     # out-of-sample: evaluated ONCE, never used for selection
+  lookback_days: 300        # how much trailing history the point-in-time view exposes
+  delist_after_days: 20     # held stock missing this many trading days => liquidated at last price
+  delist_haircut: 0.0
+  cash_yield_annual: 0.0    # idle cash earns nothing (conservative: Zerodha balance pays 0)
+
+gate:
+  # Pre-registered acceptance rules. v1 rules (core match, single IS/OOS split) are
+  # kept as a transparency table; v2 decides via the nested walk-forward chooser,
+  # whose own rules live in its registry entry (chooser_v1).
+  core_match_tolerance: 0.005   # core_sip may trail benchmark XIRR by at most 0.5%/yr OOS
+  play_min_dsr: 0.80            # v1 table: Deflated Sharpe of play excess returns over core
+  play_max_pbo: 0.50            # v1 table: PBO of the play family
+  require_firewall_tests: true
+  bootstrap_samples: 5000
+
+strategies:
+  # Candidates are defined ONLY in the pre-registration registry
+  # (research/hypotheses/registry.jsonl). Activate registered ids here. Changing a
+  # parameter means registering a new id: `nsepipe register <file.yaml>`.
+  core_max_reserve_weeks: 26  # tilts may hold back cash, but never more than 26 weeks of contributions
+  active_core: [core_sip, core_value_tilt, core_drawdown_tilt, core_rsi_tilt]
+  active_play: [mom_vol_adj, mom_trend, low_vol, reversal_4w, mom_rsi_entry, rsi_pullback, mom_delivery, insider_buy]
+  chooser: chooser_v2
+
+news:
+  enabled: true
+  max_age_hours: 96
+  google_news_per_symbol: true
+  feeds:
+    - https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms
+    - https://www.moneycontrol.com/rss/marketreports.xml
+    - https://www.moneycontrol.com/rss/latestnews.xml
+    - https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml
+  veto_score: -0.6          # a play pick with relevance-weighted news score below this is demoted
+  veto_mode: shadow         # shadow = report would-be vetoes only (untested filter); enforce = act on them
+  use_finbert: auto         # auto = use FinBERT if transformers+torch installed, else lexicon
+
+report:
+  top_watchlist: 10

@@ -1,0 +1,65 @@
+# RETRO-registered: these seven were fixed in config.yaml before the first gate run
+# (2026-12-06 14:48 IST) but entered the registry afterwards. Disclosed in every report.
+- id: core_sip
+  family: core
+  class: core_sip
+  params: {}
+  wiggle: []
+  retro: true
+  hypothesis: Plain weekly accumulation of a 0.04%-TER Nifty 50 ETF matches the index after costs.
+  rationale: SPIVA India - most active large-cap funds trail the index; cheapest exposure wins.
+  evidence: SPIVA India YE2025
+- id: core_value_tilt
+  family: core
+  class: core_value_tilt
+  params: {lookback_years: 5, cheap_pct: 0.33, rich_pct: 0.67, cheap_mult: 1.5, rich_mult: 0.5}
+  wiggle: [lookback_years, cheap_pct, rich_pct, cheap_mult, rich_mult]
+  retro: true
+  hypothesis: Buying more when Nifty P/E is low vs its trailing 5y beats plain SIP.
+  rationale: Nifty P/E bands relate to forward returns in-sample.
+  evidence: arXiv 2509.00697 (in-sample, few cycles)
+- id: core_drawdown_tilt
+  family: core
+  class: core_drawdown_tilt
+  params: {dd1: 0.10, dd2: 0.20, mult_dd1: 1.5, mult_dd2: 2.0, mult_normal: 0.75}
+  wiggle: [dd1, dd2, mult_dd1, mult_dd2, mult_normal]
+  retro: true
+  hypothesis: Buying more after 10%/20% falls from the 52-week high beats plain SIP.
+  rationale: Buy-the-dip with a reserve.
+  evidence: none specific to India
+- id: mom_vol_adj
+  family: play
+  class: mom_vol_adj
+  params: {top_k: 5, hold_buffer: 3, rebalance_weeks: 26}
+  wiggle: [top_k, hold_buffer, rebalance_weeks]
+  retro: true
+  hypothesis: NSE momentum-index recipe on the liquid top-100 adds return over core.
+  rationale: Nifty200 Momentum 30 since 2005 19.2% vs 15.1% (NSE whitepaper 2026); IIMA WML 10.65%/yr.
+  evidence: NSE momentum whitepaper; IIMA factor library
+- id: mom_trend
+  family: play
+  class: mom_trend
+  params: {top_k: 5, hold_buffer: 3, rebalance_weeks: 26}
+  wiggle: [top_k, hold_buffer, rebalance_weeks]
+  retro: true
+  hypothesis: Momentum with a 200-DMA trend filter on stock and market adds return over core.
+  rationale: Trend filters reduce momentum crashes.
+  evidence: practitioner backtests (weak)
+- id: low_vol
+  family: play
+  class: low_vol
+  params: {top_k: 5, hold_buffer: 3, rebalance_weeks: 26}
+  wiggle: [top_k, hold_buffer, rebalance_weeks]
+  retro: true
+  hypothesis: Lowest 1y-volatility liquid stocks add risk-adjusted return over core.
+  rationale: Low-volatility anomaly; Nifty100 Low Vol 30 index exists.
+  evidence: NSE factor index factsheets
+- id: reversal_4w
+  family: play
+  class: reversal_4w
+  params: {top_k: 5, hold_weeks: 4}
+  wiggle: [top_k, hold_weeks]
+  retro: true
+  hypothesis: 4-week losers in uptrends rebound enough to beat core after costs.
+  rationale: Short-term reversal documented in India (Joshipura).
+  evidence: NSE working paper (gross of costs)

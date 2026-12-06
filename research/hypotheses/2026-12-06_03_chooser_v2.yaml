@@ -1,0 +1,25 @@
+# Registered after the advisor review and BEFORE any chooser run on real data.
+- id: chooser_v2
+  family: chooser
+  class: chooser_v2
+  params:
+    first_selection_year: 2016
+    min_dsr: 0.80
+    flat_frac: 0.20
+    phases: 4                 # semi-annual/quarterly books averaged over 4 rebalance offsets
+    adopt_min_dsr: 0.80
+    adopt_max_p: 0.10         # stationary-bootstrap p of the chooser's outer excess
+    spa_max_p: 0.10           # Hansen SPA consistent p over every series tested vs core_sip
+    min_forward_weeks: 52     # a play pick needs >= 1 year of forward shadow record after registration
+    enact_month: 1            # selections that ADD risk change only in January ...
+    hysteresis_gates: 2       # ... after two consecutive gate runs >= 3 weeks apart agree
+  wiggle: []
+  hypothesis: >-
+    chooser_v1 plus: rebalance-phase averaging, after-tax evaluation, DSR variance from every trial
+    ever run (floored at 1/T), Hansen SPA over all tested series, a 52-week forward shadow record
+    after registration, and annual enactment with hysteresis. Adopted only if it beats core_sip
+    out-of-sample after costs and tax.
+  rationale: >-
+    Advisor review (2026-12-06): 14 years cannot validate a small edge; selection must survive
+    multiple-testing control, timing luck, tax, and genuinely unseen (forward) data.
+  evidence: Hansen (2005) SPA; Politis-Romano (1994); Bailey & Lopez de Prado (2014); advisor report

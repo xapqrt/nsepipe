@@ -1,0 +1,52 @@
+# Registered BEFORE any of these was run on real data.
+- id: core_rsi_tilt
+  family: core
+  class: core_rsi_tilt
+  params: {rsi_low: 35, rsi_high: 70, mult_low: 1.5, mult_high: 0.5}
+  wiggle: [rsi_low, rsi_high, mult_low, mult_high]
+  hypothesis: Buying 1.5x when Nifty 50 RSI14 < 35 and 0.5x when > 70 beats plain SIP.
+  rationale: Owner-requested RSI use; oversold accumulation. Prior expectation is weak (P/E and drawdown tilts already failed).
+  evidence: none India-specific; generic RSI folklore
+- id: mom_rsi_entry
+  family: play
+  class: mom_rsi_entry
+  params: {top_k: 5, hold_buffer: 3, rebalance_weeks: 26, rsi_max: 70}
+  wiggle: [top_k, hold_buffer, rebalance_weeks, rsi_max]
+  hypothesis: Momentum targets bought only when RSI14 <= 70 (not overbought) beat core after costs.
+  rationale: Owner-requested; avoids chasing short-term overextension within a momentum book.
+  evidence: none India-specific
+- id: rsi_pullback
+  family: play
+  class: rsi_pullback
+  params: {top_k: 5, rsi_entry: 35, rsi_exit: 60, max_weeks: 8}
+  wiggle: [top_k, rsi_entry, rsi_exit, max_weeks]
+  hypothesis: Oversold (RSI14 < 35) liquid stocks above their 200-DMA rebound enough to beat core after costs.
+  rationale: Owner-requested; short-term reversal conditioned on long-term trend. Expect costs (DP per exit) to hurt.
+  evidence: Connors-style RSI studies (US); Indian weekly reversal (Joshipura)
+- id: mom_delivery
+  family: play
+  class: mom_delivery
+  params: {top_k: 5, hold_buffer: 3, rebalance_weeks: 26, deliv_weight: 0.5}
+  wiggle: [top_k, hold_buffer, rebalance_weeks, deliv_weight]
+  hypothesis: Momentum confirmed by rising delivery % (accumulation) beats core after costs.
+  rationale: Delivery % separates investor buying from intraday churn; widely used by Indian practitioners.
+  evidence: practitioner use; no peer-reviewed India result found
+- id: insider_buy
+  family: play
+  class: insider_buy
+  params: {top_k: 5, min_rel: 0.05, rebalance_weeks: 13, hold_buffer: 2}
+  wiggle: [top_k, min_rel, rebalance_weeks, hold_buffer]
+  hypothesis: Liquid stocks with net open-market insider buying (promoters/directors/KMP) in the last ~60 days beat core after costs.
+  rationale: Insider purchases carry information (Lakonishok & Lee 2001, US); SEBI PIT disclosures available from 2015.
+  evidence: US literature; India evidence not verified
+- id: chooser_v1
+  family: chooser
+  class: chooser_v1
+  params: {first_selection_year: 2016, min_dsr: 0.80, flat_frac: 0.20, adopt_min_dsr: 0.80, adopt_max_p: 0.10}
+  wiggle: []
+  hypothesis: >-
+    A nested walk-forward chooser (annual re-selection using only past data; a candidate must have
+    positive trailing excess vs base, Deflated Sharpe >= 0.80 and pass the +/-20% flatness rule)
+    beats core_sip out-of-sample after costs.
+  rationale: Owner-requested; a selection procedure must itself be validated out-of-sample.
+  evidence: Bailey & Lopez de Prado; nested CV practice
