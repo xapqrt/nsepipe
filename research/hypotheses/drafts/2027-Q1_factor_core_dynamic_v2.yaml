@@ -1,0 +1,23 @@
+# DRAFT — NOT REGISTERED. 2026-Q4's rate limit (2 non-retro per quarter) is full.
+# Fo: register on/after 2027-01-01 with `nsepipe register research/hypotheses/drafts/2027-Q1_factor_core_dynamic_v2.yaml`,
+# then set factor_core.cash_like_fix: true for a SEPARATE paper book (keep v1 running unchanged).
+- id: factor_core_dynamic_v2
+  family: paper
+  class: factor_core_dynamic
+  params: {momentum_tilt_strength: 0.35, inv_vol_blend: 0.45, below_200dma_haircut: 0.65, lookback_days: 320,
+           cash_like_fix: true, cash_treatment: "liquid fund held at base weight; risk parity, momentum tilt and trend haircut over risky sleeves only",
+           funds: "momentum 150452, midcap 147622, lowvol 148822, gold 118663, liquid 118701 (cash_like)",
+           base_weights: "0.35/0.25/0.15/0.15/0.10"}
+  wiggle: []
+  hypothesis: >-
+    factor_core_dynamic_v1 with the liquid fund held at its base weight (outside risk parity and the
+    vol-adjusted momentum ranking), so the overlay stops pinning cash at its 25% maximum, beats both the
+    static blend and a Nifty 50 index-fund SIP in forward paper trading.
+  rationale: >-
+    Bug fix found in review on 2026-12-06: the liquid fund's 0.16% volatility gave it a vol-adjusted
+    momentum of ~20 vs ~0.1 for equity funds. Registered as a new id because changing the rule after
+    seeing v1 lose to the static blend is a new trial.
+  evidence: >-
+    v1 backtest Oct 2022 - Dec 2026: dynamic 9.7% < static 10.5% XIRR. Disclosure: an earlier variant
+    (cash vol floored at 5%) was backtested during review (10.6%, level with static) and still pinned
+    cash at 25%; this cash-at-base-weight rule was chosen on principle and has NOT been backtested.

@@ -37,6 +37,8 @@ RED_FLAGS = {  # severe, company-specific events: each one drags the score hard
     "income tax searches", "downgrade to junk",
 }
 
+# Tickers that are also market vocabulary ("NSE/BSE", "MCX gold") count only via the full company name.
+MARKET_TERM_TICKERS = {"bse", "nse", "mcx", "cdsl", "nsdl", "lic", "irctc"}
 COMMON_WORD_TICKERS = {"oil", "idea", "sail", "gail", "bank", "gold", "ioc", "tata", "star", "ice", "jet", "trent",
                        "hind", "orient", "titan", "cipla", "info", "sun", "power", "page", "polo", "bliss", "dish",
                        "zee", "indigo", "ambuja", "havells", "glance", "kaya", "delta", "alpha", "beta", "focus"}
@@ -102,7 +104,12 @@ def relevance(item: NewsItem, symbol: str, name: str) -> float:
         base = 0.0
     # tickers that are ordinary words (OIL, IDEA, SAIL...) only count when written in capitals
     raw = f"{item.title} {item.summary}"
-    if symbol.lower() in COMMON_WORD_TICKERS or len(symbol) <= 3:
+    if symbol.lower() in MARKET_TERM_TICKERS:
+        # bare "BSE"/"NSE" is market vocabulary; only "BSE Ltd", "BSE shares", "BSE stock" etc. name the company
+        if re.search(rf"\b{re.escape(symbol)}\b\.?\s+(ltd|limited|shares?|stock|share price|q[1-4]|results)\b",
+                     raw, flags=re.I):
+            return 1.0
+    elif symbol.lower() in COMMON_WORD_TICKERS or len(symbol) <= 3:
         if re.search(rf"\b{re.escape(symbol)}\b", raw):
             return 1.0
     elif re.search(rf"\b{re.escape(symbol.lower())}\b", text):
@@ -111,9 +118,13 @@ def relevance(item: NewsItem, symbol: str, name: str) -> float:
                   name.lower())
     toks = [w for w in _WORD.findall(core) if len(w) > 2]
     distinctive = len(toks) >= 2 or (len(toks) == 1 and len(toks[0]) >= 5 and toks[0] not in COMMON_WORD_TICKERS)
-    if toks and distinctive and re.search(r"\b" + re.escape(" ".join(toks)) + r"\b", re.sub(r"[^a-z ]", " ", text)):
+    flat = re.sub(r"\s+", " ", re.sub(r"[^a-z ]", " ", text))
+    if toks and distinctive and re.search(r"\b" + re.escape(" ".join(toks)) + r"\b", flat):
         return 1.0
-    if toks and len(toks[0]) >= 5 and toks[0] not in COMMON_WORD_TICKERS and re.search(rf"\b{re.escape(toks[0])}\b", text):
+    # A single leading word ("Oracle", "Mahindra", "Tata", "Adani") is shared by whole business groups
+    # and foreign namesakes, so it only counts when Google News returned the item for THIS company.
+    if (item.query == symbol and toks and len(toks[0]) >= 5 and toks[0] not in COMMON_WORD_TICKERS
+            and re.search(rf"\b{re.escape(toks[0])}\b", text)):
         return max(base, 0.7)
     return base if base and toks and any(t in text for t in toks) else 0.0
 
@@ -122,7 +133,10 @@ def score_symbols(items: list[NewsItem], names: dict[str, str], half_life_h: flo
                   use_finbert: str | bool = "auto") -> tuple[dict[str, float], list[Scored]]:
     now = dt.datetime.now(dt.timezone.utc)
     pairs = []
+    from ..security import sanitize_untrusted_text
     for it in items:
+        it.title, _ = sanitize_untrusted_text(it.title, max_len=300)
+        it.summary, _ = sanitize_untrusted_text(it.summary, max_len=500)
         for sym, nm in names.items():
             r = relevance(it, sym, nm)
             if r >= 0.6:

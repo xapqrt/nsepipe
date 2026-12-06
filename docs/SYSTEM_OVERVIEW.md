@@ -82,7 +82,18 @@ Append-only files: `recommendations.jsonl` (one per week), `runs.jsonl`, `trials
 
 ## 9. Tests and operations
 
-74 tests (`tests/`): firewall proofs, chooser no-peek proofs, registry tamper tests, indicators vs TA-Lib, cost/tax maths, property tests on the 20% cap, live-equals-backtest, special-session detection, fill audit, memory pre-filter equivalence. Commands: `fetch`, `analyze`, `report`, `run`, `backtest`, `register`, `registry`, `fill`, `audit`, `selfcheck`, `status`. `deploy/install.sh` installs systemd user timers (4× per trading day + monthly gate, `Persistent=true` catch-up after sleep) and a waiting single-run lock.
+109 tests (`tests/`): firewall proofs, chooser no-peek proofs, registry tamper tests, indicators vs TA-Lib, cost/tax maths, property tests on the 20% cap, live-equals-backtest, special-session detection, fill audit, memory pre-filter equivalence. Commands: `fetch`, `analyze`, `report`, `run`, `backtest`, `register`, `registry`, `fill`, `audit`, `selfcheck`, `status`. `deploy/install.sh` installs systemd user timers (4× per trading day + monthly gate, `Persistent=true` catch-up after sleep) and a waiting single-run lock.
+
+## 10. Agent interface, security and the paper track (added 6 Dec 2026)
+
+- **Agent JSON API** (`agent_api.py`): `nsepipe agent brief` (status, air-gap, Coin cut-off, advisory capital tier, latest paper plan/scorecard, Merkle root, prioritised next actions), `agent doctor` (environment, data layer, registry, Merkle health), `agent schema` (function schemas).
+- **Security** (`security.py`): refuses to run if broker credentials are in the environment; sanitises untrusted news against prompt injection; veto-only score clamp; registration rate limit (2 non-retro per quarter); circuit breakers. `merkle.py` hashes ledger + registry into one root; `scripts/anchor_and_backup.sh` makes encrypted backups; `deploy/Dockerfile.fo` + `deploy/egress_allowlist.sh` sandbox the agent.
+- **Factor Core+ paper track** (`factor_core/`): five direct index/defensive funds on Coin, inflow-only. Three forward paper books (dynamic, static, shadow Nifty 50) with pending orders that fill at the next published NAV; weekly audit with AMFI NAVAll cross-check, CPCV and Monte-Carlo stress. Registered retro; PAPER ONLY until ≥ 52 forward weeks beat the shadow SIP and a gate run passes.
+- **Imports and helpers**: Zerodha tradebook and CAS importers, ISIN mapper, LTCG-deferral / ex-date resize / tax-loss scanner, sector-neutral composite, XBRL Reg 33/31 parsers, Piotroski / Beneish / con-call tone, `scripts/ic_lab.py` factor IC screen. These are building blocks; none changes a decision yet.
+
+## 11. Always-on worker and panel cache
+
+`worker.py` (`nsepipe worker`, systemd `nsepipe-worker.service`) keeps the VM busy between the four runs with safe legwork only: `eod_watch` (ingest the day's files as soon as NSE publishes), `announcements` (sanitised, namesake-filtered, deduplicated news for holdings + liquid universe), `disclosures` (insider/SAST/bulk/block, last 3 days, by ₹ size), `paper_settle`, `panel_cache`, nightly `integrity` (missing sessions, registry chain, Merkle root, disk) and `inbox` (`reports/agent_inbox/latest.{json,md}`, critical first). Shared-data jobs take the pipeline lock non-blocking and skip if a run holds it; failures are isolated and counted; a heartbeat is checked by the self-review. It never backtests (that would be data snooping) and never changes a decision. `data/store.py` now memory-maps a cached panel keyed on code + input files (first build ~45 s, then ~0.04 s, byte-identical). See `docs/WORKER.md`.
 
 ## What an agent (Fo) can do
 

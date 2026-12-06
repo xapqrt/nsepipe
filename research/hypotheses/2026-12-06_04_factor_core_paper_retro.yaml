@@ -1,0 +1,33 @@
+# RETRO-registered: designed and backtested by another agent (~2026-12-06 11:00 IST) BEFORE this
+# entry. Its only backtest window is Oct 2022 -> Dec 2026 (youngest fund launched Aug 2022), in
+# which the STATIC blend (10.5% XIRR) beat the DYNAMIC one (9.7%) and Nifty 50 SIP (8.2%).
+# Both run as forward paper books from 2026-12-07. Neither may touch real money until it has
+# >= 52 weeks of forward paper record beating the shadow Nifty 50 SIP after costs, AND passes a
+# gate run as a registered (non-retro) successor.
+- id: factor_core_dynamic_v1
+  family: paper
+  class: factor_core_dynamic
+  params: {momentum_tilt_strength: 0.35, inv_vol_blend: 0.45, below_200dma_haircut: 0.65, lookback_days: 320,
+           use_hrp: true, funds: "momentum 150452, midcap 147622, lowvol 148822, gold 118663, liquid 118701",
+           base_weights: "0.35/0.25/0.15/0.15/0.10"}
+  wiggle: []
+  retro: true
+  hypothesis: >-
+    A direct-index-fund blend (Nifty200 Momentum 30, Midcap 150, Low Vol 30, gold, liquid) with HRP x
+    momentum tilt x 200-DMA haircut, bought inflow-only on Zerodha Coin, beats a Nifty 50 index-fund SIP.
+  rationale: >-
+    No DP charges or brokerage on Coin and fractional rupees remove the costs that sink small stock books;
+    factor indices (momentum, low vol) have long NSE histories. Evidence for the dynamic overlay is weak.
+  evidence: "4-year backtest only; static blend beat dynamic in it"
+- id: factor_core_static_v1
+  family: paper
+  class: factor_core_static
+  params: {lookback_days: 320, funds: "momentum 150452, midcap 147622, lowvol 148822, gold 118663, liquid 118701",
+           base_weights: "0.35/0.25/0.15/0.15/0.10"}
+  wiggle: []
+  retro: true
+  hypothesis: >-
+    The same five funds at fixed base weights, bought inflow-only (always into the most underweight fund),
+    beats a Nifty 50 index-fund SIP; tracked to test whether the dynamic overlay adds anything.
+  rationale: Simplest version of the idea; won the 2022-2026 backtest.
+  evidence: "4-year backtest only"

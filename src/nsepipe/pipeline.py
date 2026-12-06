@@ -423,6 +423,8 @@ def analyze(cfg: C.Config, with_news: bool = True) -> dict:
     runs = led.runs()
     prev = runs[-1] if runs else None
     analysis["missing_official_week"] = missing_official_week(led, asof)
+    from .worker import heartbeat_age_min
+    analysis["worker_heartbeat_age_min"] = heartbeat_age_min(cfg)
     from .data.qa import unexplained_jumps
     analysis["qa"] = {"unexplained_jumps": unexplained_jumps(panel, [h["symbol"] for h in hold], 30)}
     analysis["self_review"] = self_review(prev, analysis)
@@ -465,7 +467,12 @@ def backtest(cfg: C.Config, run_tests: bool = True) -> dict:
     hist = _jl_read(stats_p)
     sr_history: dict[str, list[float]] = {"play": [], "core": [], "chooser": []}
     latest: dict[tuple, float] = {}
+    active_ids = set(list(st["active_core"]) + list(st["active_play"]))
     for h in hist:  # latest Sharpe per (family, hypothesis, code) ever recorded
+        # Avoid double-counting active strategies from the SAME code digest (their current Sharpe is
+        # passed in separately); every OTHER trial ever run stays in the variance, failures included.
+        if h.get("code") == cdig and h.get("id") in active_ids:
+            continue
         latest[(h["family"], h["id"], h.get("code"))] = h["sr"]
     for (fam, _, _), v in latest.items():
         if v is not None and np.isfinite(v):

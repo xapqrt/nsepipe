@@ -1,0 +1,26 @@
+# Minimal, non-root, read-only-broker sandbox container for Fo (#36).
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+RUN groupadd -r nsepipe && useradd -r -g nsepipe -m nsepipe
+WORKDIR /app
+
+COPY pyproject.toml ./
+COPY src ./src
+COPY config ./config
+COPY scripts ./scripts
+COPY research ./research
+COPY tests ./tests
+COPY .importlinter ./
+COPY AGENTS.md README.md ./
+RUN pip install --no-cache-dir -e ".[dev]" && mkdir -p /app/data /app/ledger /app/reports \
+    && chown -R nsepipe:nsepipe /app
+# persistent state lives OUTSIDE the image: mount these (declared after chown so ownership sticks)
+VOLUME ["/app/data", "/app/ledger", "/app/reports"]
+
+USER nsepipe
+ENTRYPOINT ["nsepipe"]
+CMD ["status"]

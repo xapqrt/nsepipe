@@ -17,7 +17,9 @@ budget:
   core_share: 0.80          # default split of each contribution
   play_share: 0.20
   play_cap: 0.20            # HARD cap: play value / total portfolio value (enforced in code)
-  play_cap_drift_tolerance: 0.10  # buys never breach the cap; price drift is trimmed at reviews or above cap*(1+tol)
+  play_cap_drift_tolerance: 0.10  # buys never breach the cap; drift is trimmed at reviews or above cap*(1+tol)
+  play_hard_trim_tolerance: 0.10  # between reviews: trim above cap*(1+0.10) = 22% (keeps the HARD 20% cap meaningful)
+  play_min_trim_inr: 500          # skip a trim worth < Rs 500 (the Rs 15.34 DP charge alone would be > 3%)
 
 instruments:
   core_etf: NIFTYBEES       # Nippon India ETF Nifty BeES (0.04% TER, most liquid Nifty 50 ETF)
@@ -25,10 +27,76 @@ instruments:
   index_fund_mf_code: 120716 # mfapi: UTI Nifty 50 Index Fund Direct Growth (total-return cross-check)
   benchmark_index: Nifty 50
 
+# Dynamic Factor-Fund Core+ (Direct Mutual Funds on Zerodha Coin) -- PAPER-ONLY FORWARD EXPERIMENT.
+# Not gate-approved: real money follows reports/latest/recommendation.md. Its backtest covers only
+# Oct 2022 -> today (youngest fund launched Aug 2022), where the STATIC blend beat the dynamic one.
+# Rs 0 brokerage, Rs 0 DP charges, fractional rupees; inflow-only, so no sells and no capital-gains
+# events (switching funds WOULD be a taxable redemption). Liquid/gold fund gains have their own tax rules.
+factor_core:
+  weekly_inr: 500
+  mf_stamp_duty_rate: 0.00005  # 0.005% Indian MF purchase stamp duty
+  lookback_days: 320
+  warmup_days: 60
+  momentum_tilt_strength: 0.35 # cross-sectional vol-adjusted momentum tilt
+  inv_vol_blend: 0.45          # blend of strategic weights and inverse-volatility risk parity
+  below_200dma_haircut: 0.65   # haircut offensive equity sleeve when below its 200-DMA
+  allow_split_buy: false       # false = 100% of Rs 500 to single most underweight fund (respects Rs 500 mins)
+  cash_like_fix: false         # v2 fix, OFF = factor_core_dynamic_v1 exactly as registered (see drafts/)
+  benchmark:
+    name: UTI Nifty 50 Index Fund Direct Growth
+    mf_code: 120716
+  funds:
+    momentum:
+      name: ICICI Prudential Nifty 200 Momentum 30 Index Fund Direct Growth
+      mf_code: 150452          # verified on api.mfapi.in (the UTI scheme named earlier does not exist there)
+      isin: INF109KC11D8
+      base_weight: 0.35
+      min_weight: 0.15
+      max_weight: 0.50
+      min_order_inr: 100
+      role: offensive
+    midcap:
+      name: Motilal Oswal Nifty Midcap 150 Index Fund Direct Growth
+      mf_code: 147622
+      isin: INF247L01916
+      base_weight: 0.25
+      min_weight: 0.15
+      max_weight: 0.45
+      min_order_inr: 500
+      role: offensive
+    lowvol:
+      name: ICICI Prudential Nifty 100 Low Volatility 30 ETF FOF Direct Growth
+      mf_code: 148822
+      isin: INF109KC1P81
+      base_weight: 0.15
+      min_weight: 0.10
+      max_weight: 0.35
+      min_order_inr: 100
+      role: defensive
+    gold:
+      name: Nippon India Gold Savings Fund Direct Growth
+      mf_code: 118663          # verified on api.mfapi.in
+      isin: INF204K01YC4
+      base_weight: 0.15
+      min_weight: 0.05
+      max_weight: 0.30
+      min_order_inr: 100
+      role: defensive
+    gsec:
+      name: Nippon India Liquid Fund Direct Growth
+      mf_code: 118701          # verified on api.mfapi.in. NOTE: a liquid fund, not a G-sec fund; gains taxed at slab rate
+      isin: INF204K01ZH0
+      cash_like: true
+      base_weight: 0.10
+      min_weight: 0.05
+      max_weight: 0.25
+      min_order_inr: 100
+      role: defensive
+
 universe:
   # Point-in-time, survivorship-free: rebuilt at every decision date from the
   # securities that actually traded on NSE in the trailing window.
-  size: 100                 # ~ Nifty 100 by liquidity
+  size: 100                 # ~ Nifty 100 by liquidity (use scripts/ic_lab.py --size 300 for midcap research)
   liquidity_lookback_days: 126
   min_history_days: 260     # need a year of prices for 12-1 momentum
   min_price: 20             # rupees; avoids penny stocks

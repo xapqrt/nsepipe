@@ -73,19 +73,103 @@ def main(argv: list[str] | None = None) -> int:
     rg = sub.add_parser("register", help="pre-register hypotheses from a YAML file (append-only)")
     rg.add_argument("file")
     sub.add_parser("registry", help="verify the registry chain and list hypotheses")
+    wk = sub.add_parser("worker", help="always-on research worker (fetch, sort, settle, check; never trades)")
+    wk.add_argument("--once", default=None, help="run one job now: eod_watch|announcements|disclosures|"
+                    "paper_settle|panel_cache|integrity|inbox")
+    wk.add_argument("--status", action="store_true", help="show job states and heartbeat")
     sub.add_parser("selfcheck")
     sub.add_parser("status")
+    pp = sub.add_parser("paper", help="DRY PAPER RUN for Dynamic Factor Core+ (plan, buy, status, backtest)")
+    pp.add_argument("action", choices=["plan", "buy", "status", "backtest", "cpcv", "stress"])
+    ic = sub.add_parser("import-cas", help="parse MFCentral/CAMS/KFintech CAS text export")
+    ic.add_argument("cas_file", help="path to CAS plain-text file")
+    ag = sub.add_parser("agent", help="agent-first JSON interface for Fo (brief, doctor, schema)")
+    ag.add_argument("action", choices=["brief", "doctor", "schema"])
+    iz = sub.add_parser("import-zerodha", help="import Zerodha Console equity tradebook CSV into ledger/fills.jsonl")
+    iz.add_argument("csv_file", help="path to Zerodha tradebook CSV")
+    wa = sub.add_parser("weekly-audit", help="run Sunday shadow-vs-live drift, AMFI cross-check, and CPCV audit")
+    wa.add_argument("--cached", action="store_true", help="skip live mfapi.in refresh")
+    wa.add_argument("--no-amfi", action="store_true", help="skip AMFI NAVAll.txt cross-check")
+    pp.add_argument("--cached", action="store_true", help="use cached NAV parquets without hitting mfapi.in")
+    pp.add_argument("--note", default="", help="optional note for `paper buy`")
     args = ap.parse_args(argv)
+    from .security import assert_read_only_environment
+    assert_read_only_environment()
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     cfg = C.load(args.config)
-    from . import pipeline as P
 
     if args.cmd == "selfcheck":
         root = C.ROOT
         return subprocess.call([sys.executable, "-m", "pytest", "-q", str(root / "tests")], cwd=root)
     if args.cmd == "status":
         return _status(cfg)
+    if args.cmd == "worker":
+        from . import worker as Wk
+        if args.status:
+            st = Wk._load_state(cfg)
+            print(json.dumps({"heartbeat_age_min": Wk.heartbeat_age_min(cfg),
+                              "jobs": {k: {x: v.get(x) for x in ("last_run", "last_status", "last_ok", "seconds",
+                                                                  "consecutive_errors")}
+                                       for k, v in st.get("jobs", {}).items()}}, indent=2, default=str))
+            return 0
+        if args.once:
+            print(json.dumps(Wk.run_once(cfg, args.once), indent=2, default=str))
+            return 0
+        Wk.run_forever(cfg)
+        return 0
+    if args.cmd == "paper":
+        from .factor_core import paper_backtest, paper_buy, paper_plan, paper_status
+        refresh = not args.cached
+        if args.action == "plan":
+            res = paper_plan(cfg, refresh=refresh)
+            print(json.dumps({"asof": res["asof"], "regime": res["regime"], "orders": res["orders"],
+                              "report": str(cfg.path("reports_dir") / "paper" / "paper_plan.md")}, indent=2, default=str))
+        elif args.action == "buy":
+            res = paper_buy(cfg, refresh=refresh, note=args.note)
+            print(json.dumps(res, indent=2, default=str))
+        elif args.action == "status":
+            res = paper_status(cfg, refresh=refresh)
+            print(json.dumps(res, indent=2, default=str))
+        elif args.action == "backtest":
+            res = paper_backtest(cfg, refresh=refresh)
+            print(json.dumps({k: v for k, v in res.items() if k != "calendar_years"}, indent=2, default=str))
+        elif args.action == "cpcv":
+            from .factor_core.cpcv import run_factor_cpcv
+            from .factor_core.mf_feed import load_factor_panel
+            panel = load_factor_panel(cfg, cfg.path("data_dir"), refresh=refresh)
+            print(json.dumps(run_factor_cpcv(panel, cfg), indent=2, default=str))
+        elif args.action == "stress":
+            from .factor_core.allocator import backtest_factor_core
+            from .factor_core.macro_risk import monte_carlo_xirr_stress
+            from .factor_core.mf_feed import load_factor_panel
+            panel = load_factor_panel(cfg, cfg.path("data_dir"), refresh=refresh)
+            import pandas as pd
+            ret_s = pd.Series(panel.bench, index=panel.dates).resample("W-FRI").last().pct_change().dropna()
+            print(json.dumps(monte_carlo_xirr_stress(ret_s, weekly_inr=float(cfg["factor_core"]["weekly_inr"])), indent=2))
+        return 0
+    if args.cmd == "import-cas":
+        from .execution_ops import parse_mfcentral_cas_text
+        print(json.dumps(parse_mfcentral_cas_text(Path(args.cas_file).read_text()), indent=2))
+        return 0
+    if args.cmd == "agent":
+        from .agent_api import agent_brief, agent_doctor, agent_schema
+        if args.action == "brief":
+            print(json.dumps(agent_brief(cfg), indent=2, default=str))
+        elif args.action == "doctor":
+            print(json.dumps(agent_doctor(cfg), indent=2, default=str))
+        elif args.action == "schema":
+            print(json.dumps(agent_schema(), indent=2, default=str))
+        return 0
+    if args.cmd == "import-zerodha":
+        from .ledger.zerodha_import import import_zerodha_tradebook
+        print(json.dumps(import_zerodha_tradebook(args.csv_file, cfg.path("ledger_dir")), indent=2))
+        return 0
+    if args.cmd == "weekly-audit":
+        from .factor_core.weekly_audit import run_weekly_audit
+        res = run_weekly_audit(cfg, refresh=not args.cached, check_amfi=not args.no_amfi)
+        print(json.dumps(res, indent=2, default=str))
+        return 0
     if args.cmd == "fill":
         import datetime as _dt
         from .ledger.ledger import Ledger, record_fill
@@ -111,6 +195,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{row['registered_at']}  {row['family']:7s} {row['id']:22s} {'RETRO ' if row['retro'] else ''}{row['hypothesis'][:70]}")
         return 0
     _lk = _lock(cfg)
+    from . import pipeline as P
     if args.cmd == "fetch":
         print(json.dumps(P.fetch(cfg, repair=args.repair), indent=2, default=str))
     elif args.cmd == "analyze":

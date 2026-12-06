@@ -30,7 +30,12 @@ nsepipe fill NIFTYBEES 1 295.4   # record a REAL execution (slippage audit, real
 nsepipe audit        # recommended vs actual: slippage and fill rate
 nsepipe register research/hypotheses/<file>.yaml   # pre-register an idea BEFORE testing it
 nsepipe registry     # verify the hash-chained registry
-nsepipe selfcheck    # full test-suite (74 tests);  nsepipe status  # one-screen summary
+nsepipe import-zerodha tradebook.csv   # import real fills from Zerodha Console
+nsepipe agent brief  # JSON snapshot + next actions for an agent (also: agent doctor, agent schema)
+nsepipe paper plan|buy|status   # Factor Core+ PAPER experiment (never the real plan)
+nsepipe weekly-audit # Sunday audit: circuit breakers, AMFI cross-check, Merkle root
+nsepipe worker       # always-on daemon: fetch, sort, settle, check between runs (docs/WORKER.md)
+nsepipe selfcheck    # full test-suite (109 tests);  nsepipe status  # one-screen summary
 ```
 
 No systemd? Use cron (no catch-up after sleep): `45 8,12,16,21 * * 1-5 cd /path/nsepipe && .venv/bin/nsepipe run`.
@@ -55,14 +60,21 @@ No systemd? Use cron (no catch-up after sleep): `45 8,12,16,21 * * 1-5 cd /path/
 
 | Doc | What |
 |---|---|
+| [`AGENTS.md`](AGENTS.md) | **Start here if you are an agent**: safety laws, weekly loop, JSON interface, research tracks |
 | [`docs/SYSTEM_OVERVIEW.md`](docs/SYSTEM_OVERVIEW.md) | Everything that is built, in detail, and what an agent can do with it |
 | [`docs/HANDOVER.md`](docs/HANDOVER.md) | One-page operating manual for the operator agent (Fo) |
 | [`docs/FAILURE_MODE_CHECKLIST.md`](docs/FAILURE_MODE_CHECKLIST.md) | 44 failure modes of LLM-built quant systems, each mapped to the test or mechanism that blocks it |
 | [`research/DOSSIER.md`](research/DOSSIER.md) | Research: data sources, tools chosen/rejected, Indian-market evidence, results (v1 + v2 addendum) |
+| [`docs/WORKER.md`](docs/WORKER.md) | The always-on worker: what the VM does between runs and the sorted agent inbox |
+| [`docs/PAPER_RUN_GUIDE.md`](docs/PAPER_RUN_GUIDE.md) | Factor Core+ direct-index-fund paper experiment (not the real plan) |
+| [`docs/REVIEW_2026-12-06_agent_ready.md`](docs/REVIEW_2026-12-06_agent_ready.md) | Review of the "agent-ready" upgrade: what was kept, changed and why |
 | [`research/ADVISOR_REVIEW_2026-12-06.md`](research/ADVISOR_REVIEW_2026-12-06.md) | Independent advisor review and the status of every finding |
 | [`research/hypotheses/`](research/hypotheses/) | Pre-registered hypotheses (YAML) and the hash-chained registry |
 | [`reports/backtest_report.md`](reports/backtest_report.md) | Latest gate report (v2) |
 | [`reports/latest/recommendation.md`](reports/latest/recommendation.md) | Latest weekly plan; `self_review.md` beside it |
+
+## Research track: Factor Core+ (paper only)
+A five-fund direct-index-fund blend on Zerodha Coin, tracked forward in three paper books (dynamic, static, shadow Nifty 50). Its backtest covers only Oct 2022 → today, where the static blend beat the dynamic one; it needs ≥ 52 weeks of forward record and a gate run before it could ever touch real money. See `docs/PAPER_RUN_GUIDE.md`.
 
 ## Files you will read
 

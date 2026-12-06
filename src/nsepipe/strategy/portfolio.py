@@ -57,6 +57,11 @@ def decide(view: PointInTimeView, state: PortfolioState, cfg: dict, core_name: s
     etf = inst["core_etf"]
     cap = float(b["play_cap"])
     drift_tol = float(b.get("play_cap_drift_tolerance", 0.10))
+    # Avoid burning Rs 15.34 DP charge + STCG on tiny drift trims:
+    # route inflows to core when slightly above cap, and only hard-sell above
+    # cap*(1 + hard_trim_tol) when the trim notional is at least min_trim_inr.
+    min_trim_inr = float(b.get("play_min_trim_inr", 500.0))
+    hard_trim_tol = float(b.get("play_hard_trim_tolerance", drift_tol))
     weekly = float(b["weekly_inr"])
     base_core = weekly * (float(b["core_share"]) if play_name else 1.0)
     spec = UniverseSpec.from_cfg(cfg["universe"])
@@ -89,26 +94,33 @@ def decide(view: PointInTimeView, state: PortfolioState, cfg: dict, core_name: s
                 p = view.last_close(s)
                 orders.append(Order(s, -q, "play", f"exit: {why}", p))
                 sold_value += q * (p if not math.isnan(p) else 0.0)
-        # hard cap: trim if drift took play above cap*(1+tol), or at a review
+        # Cost-aware cap discipline:
+        # 1) Buys are ALWAYS strictly blocked above `cap * total` (below).
+        # 2) Active sells only trigger if drift exceeds `cap * (1 + hard_trim_tol)`
+        #    (or `cap * (1 + drift_tol)` at reviews) AND excess >= min_trim_inr, so we
+        #    never pay Rs 15.34 DP charge + STCG to trim Rs 50 of drift.
         remaining_play = play_val - sold_value
-        limit_trigger = cap * (1 + drift_tol) if not plan.rebalanced else cap
+        limit_trigger = cap * (1 + drift_tol) if plan.rebalanced else cap * (1 + hard_trim_tol)
         trims = []
         if total > 0 and remaining_play > limit_trigger * total:
             excess = remaining_play - cap * total
-            held = sorted(((state.qty(s) * view.last_close(s), s) for s in state.holdings
-                           if state.sleeve.get(s) == "play" and s not in plan.sells and state.qty(s) > 0),
-                          reverse=True)
-            for val, s in held:
-                if excess <= 0:
-                    break
-                p = view.last_close(s)
-                if math.isnan(p) or p <= 0:
-                    continue
-                q = min(state.qty(s), int(math.ceil(excess / p)))
-                orders.append(Order(s, -q, "play", f"trim to keep play <= {cap:.0%} of portfolio", p))
-                trims.append(s)
-                excess -= q * p
-                remaining_play -= q * p
+            if excess >= min_trim_inr:
+                held = sorted(((state.qty(s) * view.last_close(s), s) for s in state.holdings
+                               if state.sleeve.get(s) == "play" and s not in plan.sells and state.qty(s) > 0),
+                              reverse=True)
+                for val, s in held:
+                    if excess < min_trim_inr:
+                        break
+                    p = view.last_close(s)
+                    if math.isnan(p) or p <= 0:
+                        continue
+                    q = min(state.qty(s), int(math.ceil(excess / p)))
+                    if q * p < min_trim_inr and q < state.qty(s):
+                        continue
+                    orders.append(Order(s, -q, "play", f"trim to keep play <= {cap:.0%} of portfolio", p))
+                    trims.append(s)
+                    excess -= q * p
+                    remaining_play -= q * p
         notes["play_trims"] = trims
         if plan.rebalanced:
             new_state.last_play_rebalance = state.week_no

@@ -27,7 +27,8 @@ import yaml
 from .config import ROOT
 
 REGISTRY = ROOT / "research" / "hypotheses" / "registry.jsonl"
-FAMILIES = {"core", "play", "chooser"}
+FAMILIES = {"core", "play", "chooser", "paper"}  # paper = forward-only experiments outside the stock gate
+PAPER_CLASSES = {"factor_core_dynamic", "factor_core_static"}
 REQUIRED = {"id", "family", "class", "params", "wiggle", "hypothesis", "rationale"}
 
 
@@ -53,6 +54,10 @@ def by_id(path: Path = REGISTRY) -> dict[str, dict]:
 def _validate_class(entry: dict) -> None:
     fam, cls, params = entry["family"], entry["class"], entry["params"]
     if fam == "chooser":
+        return
+    if fam == "paper":
+        if cls not in PAPER_CLASSES:
+            raise RegistryError(f"unknown paper class {cls!r}; known: {sorted(PAPER_CLASSES)}")
         return
     from .strategy.core import CORE_STRATEGIES
     from .strategy.play import PLAY_STRATEGIES
@@ -96,9 +101,16 @@ def register(entry: dict, path: Path = REGISTRY, now: str | None = None) -> dict
     return rec
 
 
-def register_file(yaml_path: Path, path: Path = REGISTRY) -> list[dict]:
+def register_file(yaml_path: Path, path: Path = REGISTRY, enforce_rate_limit: bool = True) -> list[dict]:
     docs = yaml.safe_load(Path(yaml_path).read_text())
     docs = docs if isinstance(docs, list) else [docs]
+    if enforce_rate_limit:
+        non_retro = [d for d in docs if not d.get("retro")]
+        if non_retro:
+            from .security import check_registration_rate_limit
+            ok, probs = check_registration_rate_limit(load(path), non_retro)
+            if not ok:
+                raise RegistryError("; ".join(probs))
     return [register(d, path) for d in docs]
 
 

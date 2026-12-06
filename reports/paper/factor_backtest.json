@@ -1,0 +1,81 @@
+{
+  "start": "2022-10-21",
+  "end": "2026-12-06",
+  "n_weeks": 216,
+  "weekly_inr": 500.0,
+  "dynamic_factor_core": {
+    "xirr": 0.0967963573624265,
+    "twr_cagr": 0.13551124425093453,
+    "max_dd": 0.14327105021074482,
+    "sharpe": 1.3295929525061523,
+    "vol": 0.09869769572551214,
+    "final_value": 131510.3215697558,
+    "contributed": 108000.0,
+    "sortino": 1.8974138392863942,
+    "calmar": 0.9458382838096322,
+    "n_buys": 216
+  },
+  "static_factor_blend": {
+    "xirr": 0.10530780658708813,
+    "twr_cagr": 0.15355853357337512,
+    "max_dd": 0.1688493672625886,
+    "sharpe": 1.278903203802248,
+    "vol": 0.11636772268511172,
+    "final_value": 133769.00002519588,
+    "contributed": 108000.0,
+    "sortino": 1.8207493915572552,
+    "calmar": 0.9094409772620959,
+    "n_buys": 216
+  },
+  "nifty50_direct_sip": {
+    "xirr": 0.08203947791132662,
+    "twr_cagr": 0.10624806367050721,
+    "max_dd": 0.15507399779181907,
+    "sharpe": 0.8631820756131584,
+    "vol": 0.12531341838948545,
+    "final_value": 127670.06352157475,
+    "contributed": 107999.975,
+    "sortino": 1.3972987267084278,
+    "calmar": 0.6851442871366558,
+    "n_buys": 216
+  },
+  "excess_xirr_dynamic_vs_nifty": 0.01475687945109988,
+  "excess_twr_dynamic_vs_nifty": 0.029263180580427317,
+  "calendar_years": [
+    {
+      "year": 2022,
+      "dynamic_factor_core": 0.021,
+      "static_factor_blend": 0.0335,
+      "nifty50_direct_sip": 0.0307,
+      "dynamic_vs_nifty": -0.0097
+    },
+    {
+      "year": 2023,
+      "dynamic_factor_core": 0.2846,
+      "static_factor_blend": 0.3213,
+      "nifty50_direct_sip": 0.2103,
+      "dynamic_vs_nifty": 0.0743
+    },
+    {
+      "year": 2024,
+      "dynamic_factor_core": 0.1728,
+      "static_factor_blend": 0.1969,
+      "nifty50_direct_sip": 0.1058,
+      "dynamic_vs_nifty": 0.067
+    },
+    {
+      "year": 2025,
+      "dynamic_factor_core": 0.0902,
+      "static_factor_blend": 0.1135,
+      "nifty50_direct_sip": 0.1051,
+      "dynamic_vs_nifty": -0.0149
+    },
+    {
+      "year": 2026,
+      "dynamic_factor_core": 0.0074,
+      "static_factor_blend": -0.0094,
+      "nifty50_direct_sip": -0.005,
+      "dynamic_vs_nifty": 0.0123
+    }
+  ]
+}

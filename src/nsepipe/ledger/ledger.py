@@ -295,6 +295,11 @@ def self_review(prev: dict | None, cur: dict) -> list[dict]:
     if fa.get("unrecommended_fills"):
         add("low", f"{len(fa['unrecommended_fills'])} fill(s) did not match any recommendation",
             "Trades outside the plan are not tracked by the backtest.", "Fine if intended; otherwise record correctly.")
+    wage = cur.get("worker_heartbeat_age_min")
+    if wage is not None and wage > 30:
+        add("medium", f"Always-on worker silent for {wage:.0f} min",
+            "Fresh data, news and the agent inbox are no longer being prepared between runs.",
+            "`systemctl --user restart nsepipe-worker`; check `nsepipe worker --status`.")
     if cur.get("missing_official_week"):
         add("high", f"No official decision recorded for week {cur['missing_official_week']}",
             "The weekly plan the human relies on was not produced.",

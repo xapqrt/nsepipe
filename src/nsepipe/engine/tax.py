@@ -76,29 +76,44 @@ class TaxBook:
             lot[1] *= factor
 
     def settle(self, fy: int) -> float:
-        """Tax due for a finished financial year (after set-off and carry-forward)."""
+        """Tax due for a finished financial year (after Indian set-off and carry-forward rules).
+
+        Rules enforced strictly:
+          * ST loss (current + carried forward) offsets ST gain first, then LT gain;
+            any remaining ST loss carries forward strictly as ST loss.
+          * LT loss (current + carried forward) offsets ONLY LT gain; it NEVER converts
+            into ST carry-forward loss.
+        """
         if fy in self.paid:
             return 0.0
         items = self.realised.get(fy, [])
         st_g = sum(g for k, g, _ in items if k == "ST")
         lt_g = sum(g for k, g, _ in items if k == "LT")
+
         st_net = st_g + self.carry_st
         lt_net = lt_g + self.carry_lt
-        self.carry_st = self.carry_lt = 0.0
+        self.carry_st = 0.0
+        self.carry_lt = 0.0
+
+        # 1. Separate positive gains from negative losses first.
         if st_net < 0:
-            lt_net += st_net          # ST loss offsets LT gains
-            st_net = 0.0
+            if lt_net > 0:
+                offset = min(lt_net, -st_net)
+                lt_net -= offset
+                st_net += offset
+            if st_net < 0:
+                self.carry_st = st_net
+                st_net = 0.0
+
         if lt_net < 0:
-            self.carry_lt = lt_net    # LT losses carry forward against LT only
+            self.carry_lt = lt_net
             lt_net = 0.0
-            # an ST loss that also exceeded LT gains carries forward as ST (more flexible)
-            if st_g + 0 < 0 and lt_g + st_g < 0:
-                self.carry_st, self.carry_lt = lt_g + st_g, 0.0
 
         def avg_rate(kind: str) -> float:
             pos = [(g, r) for k, g, r in items if k == kind and g > 0]
             w = sum(g for g, _ in pos)
             return sum(g * r for g, r in pos) / w if w > 0 else 0.0
+
         last_sale = dt.date(fy, 3, 31)
         _, _, exempt = regime(last_sale if fy < 2025 else dt.date(2025, 3, 31))
         if fy >= 2025:

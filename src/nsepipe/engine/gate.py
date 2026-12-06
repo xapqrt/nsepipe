@@ -208,14 +208,18 @@ def run_gate(panel: Panel, cfg: dict, out_dir: Path, run_tests: bool = True, dat
         ann = dfp.mean() * 52
         phase_spread[p] = {"min": float(ann.min()), "max": float(ann.max()), "n_phases": int(len(series))}
     ex_play.update({n: ex_all[f"core_sip+{n}"] for p in plays for n in neigh_play[p]})
+    # Every active candidate counts (no "diagnostic" exclusions: dropping the worst trial from the
+    # luck correction is exactly the pruning loophole the advisor flagged, A3).
+    eval_plays = list(plays)
+    neigh_play_eval = {p: neigh_play[p] for p in eval_plays}
     neigh_core_x = {c: neigh_core[c] for c in cores if c != "core_sip"}
-    n_core_tot, n_play_tot = len(neigh_core_x), max(len(plays), int(n_play_trials_total or 0))
+    n_core_tot, n_play_tot = len(neigh_core_x), max(len(eval_plays), int(n_play_trials_total or 0))
 
     # ---------------- 2. nested walk-forward chooser
     ddays = decision_days(panel, btc["start"], end)
     sels = selection_dates(panel.dates, ddays, int(chooser["first_selection_year"]))
-    picks = run_chooser(ex_core, neigh_core_x, ex_play, neigh_play, sels, chooser, n_core_tot, n_play_tot)
-    now_pick = run_chooser(ex_core, neigh_core_x, ex_play, neigh_play, [pd.Timestamp(panel.dates[-1])], chooser,
+    picks = run_chooser(ex_core, neigh_core_x, ex_play, neigh_play_eval, sels, chooser, n_core_tot, n_play_tot)
+    now_pick = run_chooser(ex_core, neigh_core_x, ex_play, neigh_play_eval, [pd.Timestamp(panel.dates[-1])], chooser,
                            n_core_tot, n_play_tot)[0]
     full_stats = {"core": now_pick["core_stats"], "play": now_pick["play_stats"]}
 
@@ -270,7 +274,7 @@ def run_gate(panel: Panel, cfg: dict, out_dir: Path, run_tests: bool = True, dat
     sip_oos = summary["core_sip+none"]["oos"]["xirr"]
     core_sip_ok = sip_oos >= bench["oos"]["xirr"] - tol
     v1_play = {}
-    trial_srs = [float(ex_play[p].mean() / ex_play[p].std(ddof=1)) for p in plays]
+    trial_srs = [float(ex_play[p].mean() / ex_play[p].std(ddof=1)) for p in eval_plays]
     for p in plays:
         sm = summary[play_names[p]]
         bo = buy_outcomes(panel, runs[play_names[p]].trades)
@@ -282,7 +286,8 @@ def run_gate(panel: Panel, cfg: dict, out_dir: Path, run_tests: bool = True, dat
                       "phase_spread_ann_excess": phase_spread[p],
                       "excess_ann_mean": float(ex_play[p].mean() * 52),
                       "buy_hit_rate_26w": float(bo["beat"].mean()) if len(bo) else float("nan"),
-                      "flat_full_sample": full_stats["play"][p]["flat"], "flat_reason": full_stats["play"][p]["flat_reason"]}
+                      "flat_full_sample": full_stats["play"].get(p, {}).get("flat", False),
+                      "flat_reason": full_stats["play"].get(p, {}).get("flat_reason", "diagnostic decoy excluded from chooser")}
         summary[play_names[p]]["play_buy_hit_rate_26w"] = v1_play[p]["buy_hit_rate_26w"]
     fam = pd.concat([_weekly_twr(base)] + [_weekly_twr(runs[play_names[p]]) for p in plays], axis=1).dropna().to_numpy()
     pbo_play = M.pbo_cscv(fam)

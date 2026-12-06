@@ -1,5 +1,7 @@
 # Handover — for the operator agent (Fo)
 
+> Agents: read [`AGENTS.md`](../AGENTS.md) first (safety laws, JSON interface, paper track). This page is the detailed operating manual.
+
 **Your job:** keep this pipeline running 3–4×/day, keep its data fresh, and make each run at least as good as the last. Improve it **without** fooling yourself. You never place orders and never handle credentials: the human executes trades.
 
 ## Every run (the systemd timer does this; do it by hand if it didn't fire)
@@ -33,9 +35,19 @@
 | `www.nseindia.com/api` refused | Corporate actions, holidays, FII/DII and disclosures are affected. Retry later; current-year corporate actions matter most |
 | "No official decision for week …" | The timer didn't run or data was stale on Friday; run `nsepipe run` |
 | Gate FAIL | Read `reports/backtest_report.md`; while it fails, analyze uses index only |
+| "Always-on worker silent" in self-review | `systemctl --user restart nsepipe-worker`; `nsepipe worker --status` |
+
+## Research track and agent tools (added 6 Dec 2026)
+- `nsepipe agent brief | doctor | schema` — JSON state, health checks and tool schemas.
+- `nsepipe paper plan | buy | status`, `nsepipe weekly-audit` — Factor Core+ paper books (dynamic, static, shadow Nifty 50); PAPER ONLY.
+- `nsepipe import-zerodha <csv>`, `nsepipe import-cas <txt>` — real-fill and MF statement imports.
+- Capital tiers are advisory labels; they never change what real money buys.
+- Registration is rate-limited to 2 non-retro hypotheses per quarter (2026-Q4 is full).
+- `nsepipe worker` (systemd `nsepipe-worker.service`) runs all day: EOD data on publication, news/disclosures sorted for holdings and the universe, paper settlement, nightly integrity, and `reports/agent_inbox/latest.md`. `nsepipe worker --status` shows health. Details: `docs/WORKER.md`.
+- Panel cache: `load_panel` memory-maps a cached panel (`data/cache/panel/<key>/`), keyed on code + input files, so analyze/backtest start in well under a second.
 
 ## Current state (6 Dec 2026)
 - Data: 3,700 sessions (2 Jan 2012 → 4 Dec 2026, including 17 recovered special sessions), corporate actions 2012–2026, delivery % for every session, insider (2015+), SAST, bulk and block deals.
-- Registry: 14 hypotheses (7 retro-registered originals, 5 new RSI/delivery/insider candidates, 2 choosers). Trials ever: 33.
+- Registry: 16 hypotheses (7 retro originals, 5 RSI/delivery/insider candidates, 2 choosers, 2 retro Factor Core+ paper books).
 - Gate v2: PASS. The walk-forward chooser stayed on core_sip in all 11 Januaries. Hansen SPA p = 0.44 across 111 series. **Enacted: core_sip, play disabled.**
 - Ledger: week #1 recorded (buy 1 NIFTYBEES on 7 Dec). Record the real fill with `nsepipe fill`.
