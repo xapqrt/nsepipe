@@ -104,3 +104,7 @@ src/nsepipe/
   report/    recommendation and backtest markdown
 tests/       firewall proofs, component and property tests
 ```
+
+---
+
+**Status: CLOSED (Dec 14, 2026).** This was a paper-only research experiment on NSE weekly SIPs; it never traded real money and is kept as an archive. Final paper record: combined book Rs 2,494.90 against Rs 2,500 contributed after week 1 (-0.2 pct); the plain Nifty 50 shadow book beat both factor books by ~Rs 9.65.
