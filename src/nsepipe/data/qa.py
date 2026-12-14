@@ -60,9 +60,21 @@ def unexplained_jumps(panel, symbols: list[str] | None = None, lookback: int = 2
     out = []
     with np.errstate(invalid="ignore", divide="ignore"):
         r = panel.close[t0:] / panel.prevclose[t0:]
+    # A symbol's first ever traded day is exempt: prevclose there belongs to the
+    # predecessor instrument (a listing, a demerger spin-off or a resumption),
+    # not to this symbol, so close/prevclose says nothing about a data glitch.
+    # Real case: ENNATURE and IGLSPIRITS, listed 2026-11-04 off the India Glycols
+    # demerger, were flagged at x0.38 and x4.16.
+    first_day = {}
+    for j in cols:
+        traded = np.flatnonzero(np.isfinite(panel.close[:, j]))
+        if traded.size:
+            first_day[j] = int(traded[0])
     for j in cols:
         bad = np.flatnonzero((r[:, j] < 0.55) | (r[:, j] > 1.9))
         for k in bad:
+            if t0 + k == first_day.get(j):
+                continue
             if (t0 + k, j) not in ev:
                 out.append({"date": str(pd.Timestamp(panel.dates[t0 + k]).date()), "symbol": panel.symbols[j],
                             "raw_ratio": float(r[k, j])})

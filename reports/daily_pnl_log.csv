@@ -1,0 +1,6 @@
+date,niftybees_close,portfolio_value,invested,pnl,pnl_pct,note
+2026-12-07,295.10,1001.00,295.00,1.00,0.10,first log day; 1 NIFTYBEES filled at 295.10 on Dec 7 open; cash ~706; MF shadow books 3x500 pending settle
+2026-12-08,296.29,2506.40,1800.54,6.40,0.26,combined ETF+MF books first combined mark; MF books settled at Dec 7 NAV (factor -0.02, static -0.02, shadow +4.29); wk2 2-share buy did not fill (provisional, limit rolled to 299.25 for Dec 9 open); NBEES +0.40% d/d
+2026-12-09,296.03,2510.11,1804.25,10.11,0.40,wk2 2-share buy did not fill again (provisional, limit now 298.99 for Dec 10 open); MF factor 501.83 static 501.83 shadow 504.56, alpha -54bps; NBEES -0.09% d/d
+2026-12-10,294.05,2504.44,1798.58,4.44,0.18,wk2 buy still provisional (limit rolled to 296.99 for Dec 11 open); MF factor 499.71 static 499.71 shadow 505.11, alpha -108bps; NBEES -0.67% d/d
+2026-12-11,295.96,2494.90,1789.04,-5.10,-0.20,first dip below contributed; MF factor 496.36 static 496.36 shadow 500.36, alpha -80bps; NBEES +0.65% d/d; run slowed 33min by NSE archive backfill timeouts (2012-15 files, warnings only)

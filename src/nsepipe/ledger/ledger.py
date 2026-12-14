@@ -100,7 +100,7 @@ class Ledger:
     def register_trials(self, configs: list[dict]) -> int:
         """Record every configuration evaluated; returns cumulative unique count."""
         seen = {t["hash"] for t in _jl_read(self.trials_p)}
-        now = dt.datetime.now().isoformat(timespec="seconds")
+        now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         for c in configs:
             h = hashlib.sha256(json.dumps(c, sort_keys=True, default=str).encode()).hexdigest()[:16]
             if h not in seen:

@@ -1,0 +1,58 @@
+{
+  "asof": "2026-12-13",
+  "status": "PAPER ONLY - NOT GATE-APPROVED",
+  "started": "2026-12-06",
+  "n_paper_buys": 2,
+  "weeks_of_forward_record": 2,
+  "weeks_needed_before_proposal": 52,
+  "factor_core": {
+    "invested_inr": 1000.0,
+    "value_inr": 994.64,
+    "pending_inr": 500.0,
+    "pnl_inr": -5.36,
+    "return_pct": -0.54,
+    "holdings": [
+      {
+        "fund_key": "momentum",
+        "units": 29.9506,
+        "latest_nav": 16.5151,
+        "value_inr": 494.64
+      }
+    ]
+  },
+  "static_blend": {
+    "invested_inr": 1000.0,
+    "value_inr": 994.64,
+    "pending_inr": 500.0,
+    "pnl_inr": -5.36,
+    "return_pct": -0.54,
+    "holdings": [
+      {
+        "fund_key": "momentum",
+        "units": 29.9506,
+        "latest_nav": 16.5151,
+        "value_inr": 494.64
+      }
+    ]
+  },
+  "shadow_nifty50": {
+    "invested_inr": 1000.0,
+    "value_inr": 1004.29,
+    "pending_inr": 500.0,
+    "pnl_inr": 4.29,
+    "return_pct": 0.43,
+    "holdings": [
+      {
+        "fund_key": "nifty50_shadow",
+        "units": 2.7616,
+        "latest_nav": 182.6105,
+        "value_inr": 504.29
+      }
+    ],
+    "latest_nav": 182.6105
+  },
+  "alpha_vs_nifty50_bps": -97.0,
+  "alpha_vs_nifty50_inr": -9.65,
+  "static_alpha_vs_nifty50_bps": -97.0,
+  "dynamic_vs_static_bps": 0.0
+}

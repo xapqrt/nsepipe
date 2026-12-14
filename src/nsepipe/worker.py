@@ -20,6 +20,7 @@ import json
 import logging
 import os
 import signal
+import threading
 import time
 import traceback
 from dataclasses import dataclass
@@ -407,8 +408,25 @@ def run_forever(cfg: C.Config, tick_s: int = 60, max_loops: int | None = None) -
     except OSError:
         pass
     stop = {"flag": False}
+    beat_stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.update(flag=True))
     signal.signal(signal.SIGINT, lambda *_: stop.update(flag=True))
+
+    def _beat() -> None:
+        try:
+            _write_atomic(cfg.path("data_dir") / "worker_heartbeat.json",
+                          json.dumps({"at": now_ist().isoformat(timespec="seconds"), "pid": os.getpid()}))
+        except OSError:
+            pass  # a stale heartbeat is harmless; a crashed worker thread is not
+
+    def _beat_loop() -> None:
+        # The heartbeat must say the PROCESS is alive, not that a job just ended:
+        # a long job (a slow fetch, a retry loop) used to look like a dead worker.
+        while not beat_stop.is_set():
+            _beat()
+            beat_stop.wait(30)
+
+    threading.Thread(target=_beat_loop, daemon=True, name="nsepipe-heartbeat").start()
     loops = 0
     while not stop["flag"]:
         state = _load_state(cfg)
@@ -430,6 +448,7 @@ def run_forever(cfg: C.Config, tick_s: int = 60, max_loops: int | None = None) -
             if stop["flag"]:
                 break
             time.sleep(1)
+    beat_stop.set()  # run_forever is done: stop the heartbeat thread (tests reuse tmpdirs)
 
 
 def run_once(cfg: C.Config, name: str) -> dict:

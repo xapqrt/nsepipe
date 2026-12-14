@@ -31,6 +31,18 @@ FAMILIES = {"core", "play", "chooser", "paper"}  # paper = forward-only experime
 PAPER_CLASSES = {"factor_core_dynamic", "factor_core_static"}
 REQUIRED = {"id", "family", "class", "params", "wiggle", "hypothesis", "rationale"}
 
+# Timestamps. From v1.1 every writer stamps with an explicit UTC offset. Legacy
+# naive stamps keep their writer's zone: registry entries were stamped in IST
+# (Asia/Kolkata), trial first_seen stamps in UTC (the VM clock).
+_IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+_UTC = dt.timezone.utc
+
+
+def _aware(s: str, naive_zone: dt.timezone) -> dt.datetime:
+    d = dt.datetime.fromisoformat(s)
+    return d if d.tzinfo is not None else d.replace(tzinfo=naive_zone)
+
+
 
 class RegistryError(RuntimeError):
     pass
@@ -92,7 +104,7 @@ def register(entry: dict, path: Path = REGISTRY, now: str | None = None) -> dict
     rec = {k: entry[k] for k in sorted(entry)}
     rec.setdefault("retro", False)
     rec.setdefault("evidence", "")
-    rec["registered_at"] = now or dt.datetime.now().isoformat(timespec="seconds")
+    rec["registered_at"] = now or dt.datetime.now(_IST).isoformat(timespec="seconds")
     rec["prev"] = entries[-1]["hash"] if entries else "genesis"
     rec["hash"] = _hash(rec)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -138,7 +150,7 @@ def verify(path: Path = REGISTRY, trials: list[dict] | None = None, active: list
         e = ids.get(hid)
         if e is None:
             problems.append(f"trial of unregistered hypothesis {hid}")
-        elif not e.get("retro") and ts < e["registered_at"]:
+        elif not e.get("retro") and _aware(ts, _UTC) < _aware(e["registered_at"], _IST):
             late.append(hid)
             problems.append(f"{hid} was tested ({ts}) before it was registered ({e['registered_at']})")
     for a in active or []:

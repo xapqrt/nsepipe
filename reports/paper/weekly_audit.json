@@ -1,0 +1,117 @@
+{
+  "generated_at": "2026-12-13T20:31:27",
+  "asof": "2026-12-13",
+  "circuit_breaker": {
+    "ok": true,
+    "alerts": []
+  },
+  "amfi_crosscheck": {
+    "ok": true,
+    "checked": [],
+    "discrepancies": [],
+    "missing_in_amfi": [
+      150452,
+      147622,
+      148822,
+      118663,
+      118701
+    ]
+  },
+  "paper_status": {
+    "asof": "2026-12-13",
+    "status": "PAPER ONLY - NOT GATE-APPROVED",
+    "started": "2026-12-06",
+    "n_paper_buys": 1,
+    "weeks_of_forward_record": 1,
+    "weeks_needed_before_proposal": 52,
+    "factor_core": {
+      "invested_inr": 500.0,
+      "value_inr": 494.64,
+      "pending_inr": 0.0,
+      "pnl_inr": -5.36,
+      "return_pct": -1.07,
+      "holdings": [
+        {
+          "fund_key": "momentum",
+          "units": 29.9506,
+          "latest_nav": 16.5151,
+          "value_inr": 494.64
+        }
+      ]
+    },
+    "static_blend": {
+      "invested_inr": 500.0,
+      "value_inr": 494.64,
+      "pending_inr": 0.0,
+      "pnl_inr": -5.36,
+      "return_pct": -1.07,
+      "holdings": [
+        {
+          "fund_key": "momentum",
+          "units": 29.9506,
+          "latest_nav": 16.5151,
+          "value_inr": 494.64
+        }
+      ]
+    },
+    "shadow_nifty50": {
+      "invested_inr": 500.0,
+      "value_inr": 504.29,
+      "pending_inr": 0.0,
+      "pnl_inr": 4.29,
+      "return_pct": 0.86,
+      "holdings": [
+        {
+          "fund_key": "nifty50_shadow",
+          "units": 2.7616,
+          "latest_nav": 182.6105,
+          "value_inr": 504.29
+        }
+      ],
+      "latest_nav": 182.6105
+    },
+    "alpha_vs_nifty50_bps": -193.0,
+    "alpha_vs_nifty50_inr": -9.65,
+    "static_alpha_vs_nifty50_bps": -193.0,
+    "dynamic_vs_static_bps": 0.0
+  },
+  "cpcv": {
+    "n_splits": 6,
+    "n_test_splits": 2,
+    "embargo_weeks": 2,
+    "n_paths": 15,
+    "median_oos_sharpe": 1.171,
+    "p10_oos_sharpe": 0.455,
+    "median_ann_excess_vs_nifty": 0.0395,
+    "pct_paths_beating_nifty": 73.3
+  },
+  "capital_tier": {
+    "tier": 1,
+    "label": "Tier 1 (< \u20b950k)",
+    "active_vehicle": "real money follows the gate-enacted selection only; tiers never override it",
+    "research_tracks": [
+      "Factor Core+ paper (dynamic + static)",
+      "registered stock ideas in forward shadow"
+    ],
+    "single_stock_sleeve": "shadow_only",
+    "tax_loss_harvesting": false
+  },
+  "coin_cutoff": {
+    "same_day_nav": true,
+    "status": "SAME_DAY_OK",
+    "minutes_to_cutoff": 718,
+    "message": "Fund Zerodha Coin UPI within 718 min (before 1:45 PM IST) for today's NAV."
+  },
+  "merkle": {
+    "merkle_root": "1d4180475a82f5d9d745d40066f18fd04d8bff5e58c9b8f81ebbac620e937bc1",
+    "n_files": 6,
+    "files": {
+      "gate_history.jsonl": "20abb36f15ff233784e05fdc9f5446e1cf3e028209c6aa8e58ae98ecc7a2b780",
+      "paper_portfolio.jsonl": "07ef7b9c0d67100de5299f216d8ea1c18e7a0966f4f335528f15f1b0095ae94c",
+      "recommendations.jsonl": "c700b7f11bfbc858eb8eab0eb07abafa14184f093c42b0309ef3c7f2f78b090b",
+      "runs.jsonl": "6976c43cda0b658ab1ea466619adf15cd05959b991e049b476e06e88f7928412",
+      "trial_stats.jsonl": "2ae7836bedb4ddb611882eb573856c1be66d81bf130798b9ed672eb87df57c4f",
+      "trials.jsonl": "9c26e02d08b08ac8a1e64085663b1f3e7de157a66b02b599ce45dc3ccced2191"
+    }
+  }
+}

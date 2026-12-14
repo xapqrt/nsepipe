@@ -1,0 +1,131 @@
+{
+  "generated_at": "2026-12-14T04:30:22",
+  "mode": "DRY_PAPER_RUN",
+  "status": "PAPER ONLY - NOT GATE-APPROVED. Factor Core+ is a forward experiment; the real weekly plan is reports/latest/recommendation.md. Needs >= 52 weeks of forward paper record beating the shadow Nifty 50 SIP (and the static blend) before it may be proposed for real money.",
+  "asof": "2026-12-13",
+  "budget_inr": 500.0,
+  "regime": "risk_on_momentum",
+  "explanation": "Regime: risk_on_momentum. Dynamic target weights: momentum=25%, midcap=25%, lowvol=17%, gold=8%, gsec=25%. Inflow-only rebalance routes Rs 500 to midcap (Rs 0 DP charge, Rs 0 STCG, 100% deployed).",
+  "circuit_breaker": {
+    "ok": true,
+    "alerts": []
+  },
+  "coin_cutoff": {
+    "same_day_nav": true,
+    "status": "SAME_DAY_OK",
+    "minutes_to_cutoff": 239,
+    "message": "Fund Zerodha Coin UPI within 239 min (before 1:45 PM IST) for today's NAV."
+  },
+  "capital_tier": {
+    "tier": 1,
+    "label": "Tier 1 (< \u20b950k)",
+    "active_vehicle": "real money follows the gate-enacted selection only; tiers never override it",
+    "research_tracks": [
+      "Factor Core+ paper (dynamic + static)",
+      "registered stock ideas in forward shadow"
+    ],
+    "single_stock_sleeve": "shadow_only",
+    "tax_loss_harvesting": false
+  },
+  "correlation_breakdown": {
+    "breakdown": false,
+    "max_cross_corr": 0.59,
+    "pairs": []
+  },
+  "orders": [
+    {
+      "fund_key": "midcap",
+      "fund_name": "Motilal Oswal Nifty Midcap 150 Index Fund Direct Growth",
+      "isin": "INF247L01916",
+      "mf_code": 147622,
+      "amount_inr": 500.0,
+      "ref_nav": 41.4602,
+      "est_units": 12.0598,
+      "reason": "Most underweight factor sleeve (current 0.0% vs dynamic target 25.0%, gap Rs +249; regime=risk_on_momentum)"
+    }
+  ],
+  "static_orders": [
+    {
+      "fund_key": "midcap",
+      "fund_name": "Motilal Oswal Nifty Midcap 150 Index Fund Direct Growth",
+      "isin": "INF247L01916",
+      "mf_code": 147622,
+      "amount_inr": 500.0,
+      "ref_nav": 41.4602,
+      "est_units": 12.0598,
+      "reason": "Most underweight factor sleeve (current 0.0% vs dynamic target 25.0%, gap Rs +249; regime=static_blend)"
+    }
+  ],
+  "target_weights": {
+    "momentum": 0.25,
+    "midcap": 0.25,
+    "lowvol": 0.16666666666666669,
+    "gold": 0.08333333333333334,
+    "gsec": 0.25
+  },
+  "current_weights": {
+    "momentum": 1.0,
+    "midcap": 0.0,
+    "lowvol": 0.0,
+    "gold": 0.0,
+    "gsec": 0.0
+  },
+  "signals": {
+    "momentum": {
+      "nav": 16.5151,
+      "r6m": 0.0052,
+      "r12m": -0.0399,
+      "vol6m": 0.1469,
+      "mom_va": -0.0915,
+      "above200": true,
+      "dd52w": 0.0482,
+      "role": "offensive"
+    },
+    "midcap": {
+      "nav": 41.4602,
+      "r6m": -0.0047,
+      "r12m": 0.046,
+      "vol6m": 0.1184,
+      "mom_va": 0.1309,
+      "above200": true,
+      "dd52w": 0.0297,
+      "role": "offensive"
+    },
+    "lowvol": {
+      "nav": 19.1065,
+      "r6m": 0.0355,
+      "r12m": 0.0026,
+      "vol6m": 0.1338,
+      "mom_va": 0.1425,
+      "above200": true,
+      "dd52w": 0.004,
+      "role": "defensive"
+    },
+    "gold": {
+      "nav": 50.2928,
+      "r6m": -0.0988,
+      "r12m": -0.1975,
+      "vol6m": 0.1858,
+      "mom_va": -0.7074,
+      "above200": false,
+      "dd52w": 0.2458,
+      "role": "defensive"
+    },
+    "gsec": {
+      "nav": 7065.8932,
+      "r6m": 0.0255,
+      "r12m": 0.0539,
+      "vol6m": 0.0016,
+      "mom_va": 20.6223,
+      "above200": true,
+      "dd52w": 0.0,
+      "role": "defensive"
+    }
+  },
+  "benchmark_shadow": {
+    "name": "UTI Nifty 50 Index Fund Direct Growth",
+    "mf_code": 120716,
+    "nav": 182.6105
+  },
+  "paper_invested_so_far": 500.0
+}
